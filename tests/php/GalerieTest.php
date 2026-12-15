@@ -55,6 +55,12 @@ final class GalerieTest extends CasAvecBase
         return $uuid;
     }
 
+    /** La page sans le fil des nouveautés (données JSON du gabarit, présentes sur toutes les pages). */
+    private static function visible(Reponse $reponse): string
+    {
+        return (string) preg_replace('#<script type="application/json" id="fil-nouveautes">.*?</script>#s', '', self::corps($reponse));
+    }
+
     private static function corps(Reponse $reponse): string
     {
         if (is_string($reponse->corps)) {
@@ -107,7 +113,7 @@ final class GalerieTest extends CasAvecBase
         $this->photo($this->evenement('Gala Cocody 2026', etablissement: $cocody));
         $this->photo($this->evenement('Gala Cocody 2025', '2025-06-01', etablissement: $cocody));
         $slug = $this->pdo->query("SELECT slug FROM etablissements WHERE id = $cocody")->fetchColumn();
-        $html = self::corps($this->obtenir('/', ['ecole' => $slug, 'annee' => '2026']));
+        $html = self::visible($this->obtenir('/', ['ecole' => $slug, 'annee' => '2026']));
         self::assertStringContainsString('Gala Cocody 2026', $html);
         self::assertStringNotContainsString('Gala Plateau 2026', $html);
         self::assertStringNotContainsString('Gala Cocody 2025', $html);
@@ -118,7 +124,7 @@ final class GalerieTest extends CasAvecBase
         for ($i = 1; $i <= 9; $i++) {
             $this->photo($this->evenement("Album $i", "2026-01-0$i"));
         }
-        self::assertStringNotContainsString('/evenements/album-1"', self::corps($this->obtenir('/')));
+        self::assertStringNotContainsString('/evenements/album-1"', self::visible($this->obtenir('/')));
         self::assertStringContainsString('/evenements/album-1"', self::corps($this->obtenir('/', ['tout' => '1'])));
     }
 
@@ -179,6 +185,19 @@ final class GalerieTest extends CasAvecBase
         $reponse = $this->poster('/evenements/gala/zip', ['photos' => "$a,$c"]);
         self::assertSame('attachment; filename="ESMA-gala.zip"', $reponse->entetes['Content-Disposition']);
         self::assertSame(['ESMA-gala-001.jpg' => 'AAAA', 'ESMA-gala-003.jpg' => str_repeat('C', 300_000)], $this->ouvrirZip($reponse));
+    }
+
+    public function test_zip_des_resultats_de_recherche_reunit_plusieurs_evenements(): void
+    {
+        $gala = $this->photo($this->evenement('Gala'), 'GALA');
+        $tournoi = $this->photo($this->evenement('Tournoi'), 'TOUR');
+        $masquee = $this->photo($this->evenement('Fête'), 'CACHE', 'masquee');
+        $brouillon = $this->photo($this->evenement('Secret', statut: 'brouillon'), 'SECRET');
+        $reponse = $this->poster('/me-retrouver/zip', ['photos' => "$tournoi,$gala,$masquee,$brouillon"]);
+        self::assertSame('attachment; filename="ESMA-mes-photos-retrouvees.zip"', $reponse->entetes['Content-Disposition']);
+        self::assertSame(['ESMA-tournoi-001.jpg' => 'TOUR', 'ESMA-gala-001.jpg' => 'GALA'], $this->ouvrirZip($reponse));
+        self::assertSame(422, $this->poster('/me-retrouver/zip', ['photos' => "$masquee"])->statut);
+        self::assertSame(422, $this->poster('/me-retrouver/zip', ['photos' => implode(',', range(1, 101))])->statut);
     }
 
     public function test_zip_ignore_les_photos_masquees_et_celles_d_un_autre_evenement(): void
@@ -309,6 +328,34 @@ final class GalerieTest extends CasAvecBase
         self::assertStringNotContainsString('Publié sans photo', $page);
         $quand = (int) $this->pdo->query("SELECT UNIX_TIMESTAMP('2026-04-01 10:00:00')")->fetchColumn();
         self::assertStringContainsString("data-derniere=\"$quand\"", self::corps($this->obtenir('/')));
+    }
+
+    public function test_le_fil_annonce_les_evenements_et_les_photos_ajoutees_apres_publication(): void
+    {
+        $gala = $this->evenement('Gala');
+        $this->photo($gala);
+        $this->pdo->exec("UPDATE evenements SET publie_le = '2026-03-01 10:00:00' WHERE id = $gala");
+        // La fin du premier envoi, juste après la publication, ne compte pas comme un ajout.
+        $this->pdo->exec("UPDATE photos SET cree_le = '2026-03-01 10:05:00' WHERE evenement_id = $gala");
+        foreach (['2026-03-05 18:00:00', '2026-03-05 18:30:00'] as $quand) {
+            $uuid = $this->photo($gala);
+            $this->pdo->exec("UPDATE photos SET cree_le = '$quand' WHERE uuid = '$uuid'");
+        }
+        $masquee = $this->photo($gala, statut: 'masquee');
+        $this->pdo->exec("UPDATE photos SET cree_le = '2026-03-06 09:00:00' WHERE uuid = '$masquee'");
+        $this->photo($this->evenement('Brouillon', statut: 'brouillon'));
+
+        $fil = $this->evenements->flux(20);
+        self::assertSame([['photos', 2], ['evenement', 3]], array_map(static fn (array $n): array => [$n['type'], $n['nb']], $fil));
+        self::assertSame((int) $this->pdo->query("SELECT UNIX_TIMESTAMP('2026-03-05 18:30:00')")->fetchColumn(), $fil[0]['ts']);
+
+        $page = self::corps($this->obtenir('/nouveautes'));
+        self::assertStringContainsString('2&nbsp;nouvelles photos', str_replace("\u{A0}", '&nbsp;', $page));
+        self::assertStringContainsString('Nouvel événement', $page);
+        // Toutes les pages publiques portent le fil, sans balise qui casserait le script.
+        $accueil = self::corps($this->obtenir('/'));
+        self::assertMatchesRegularExpression('#<script type="application/json" id="fil-nouveautes">\[\{"type":"photos"#', $accueil);
+        self::assertStringNotContainsString('Brouillon', $accueil);
     }
 
     public function test_republier_garde_la_premiere_date_de_publication(): void

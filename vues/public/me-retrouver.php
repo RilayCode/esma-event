@@ -7,7 +7,7 @@ $retrait = $mode === 'retrait';
 $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouver/api/recherche');
 ?>
 <link rel="stylesheet" href="<?= $v->asset('css/visage.css') ?>">
-<div class="visage<?= $retrait ? ' visage--retrait' : '' ?>" data-visage data-mode="<?= $mode ?>" data-api="<?= $api ?>" data-csrf="<?= $v->e(\EsmaPhotos\Csrf::jeton()) ?>"<?= $evenement ? ' data-evenement="' . $v->e($evenement['slug']) . '"' : '' ?>>
+<div class="visage<?= $retrait ? ' visage--retrait' : '' ?>" data-visage data-mode="<?= $mode ?>" data-api="<?= $api ?>" data-csrf="<?= $v->e(\EsmaPhotos\Csrf::jeton()) ?>" data-detecteur="<?= $v->url('/assets/vendor/mediapipe') ?>" data-zip="<?= $v->url('/me-retrouver/zip') ?>" data-photos="<?= $v->url('/photos/') ?>"<?= $evenement ? ' data-evenement="' . $v->e($evenement['slug']) . '"' : '' ?>>
     <?php if (!$active): ?>
         <?php // Fermée par l'école (Réglages) : l'attente d'origine, sans caméra. ?>
         <section class="selfie">
@@ -31,28 +31,45 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
     <a class="retour visage__retour" href="<?= $v->url($retrait ? '/vie-privee' : '/') ?>"><?= $v->icone('public/chevron-bas') ?><span><?= $retrait ? 'Vie privée' : 'Tous les événements' ?></span></a>
 
     <section class="visage__selfie" data-etape-selfie>
-        <div class="camera" data-camera data-etat="attente">
-            <video class="camera__video" data-video playsinline muted aria-hidden="true"></video>
-            <img class="camera__fige" data-fige alt="">
-            <span class="camera__voile"></span>
-            <button type="button" class="camera__invitation" data-invitation>
-                <?= $v->icone('visage/recherche', 'camera__loupe') ?>
+        <?php // Le scanner : vidéo, maillage du visage en direct, cadre de visée, consignes, bulle, déclencheur (js/public/scan.js et selfie.js). ?>
+        <div class="scan" data-camera data-etat="attente">
+            <video class="scan__video" data-video playsinline muted aria-hidden="true"></video>
+            <img class="scan__fige" data-fige alt="">
+            <canvas class="scan__maillage" data-maillage aria-hidden="true"></canvas>
+            <span class="scan__ombre" aria-hidden="true"></span>
+            <span class="scan__visee" data-visee aria-hidden="true"><i></i><i></i><i></i><i></i><span class="scan__ligne"></span></span>
+
+            <button type="button" class="scan__invitation" data-invitation>
+                <span class="scan__icone" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                 <b>Active la caméra</b>
-                <small>pour prendre ton selfie</small>
+                <small>Le cadrage se fait sur ton appareil. Ton selfie n’est jamais enregistré.</small>
             </button>
-            <span class="camera__ovale" aria-hidden="true">
-                <img src="<?= $v->asset('img/visage/ovale.png') ?>" alt="" width="280" height="360">
-                <?php // Un tiers de l'ovale se remplit à chaque image prise ; le tracé part du haut, dans le sens des aiguilles. ?>
-                <svg viewBox="0 0 280 360" data-progression>
+
+            <button type="button" class="scan__fermer" data-fermer-camera aria-label="Fermer la caméra">✕</button>
+            <ul class="scan__consignes" data-consignes aria-label="Consignes">
+                <li class="consigne" data-consigne="position"><span class="consigne__coche" aria-hidden="true"></span>Position de la tête</li>
+                <li class="consigne" data-consigne="regard"><span class="consigne__coche" aria-hidden="true"></span>Regarde devant</li>
+            </ul>
+            <p class="scan__bulle" data-conseil aria-live="polite">Place ton visage dans le cadre</p>
+
+            <ol class="scan__etapes" data-etapes aria-live="polite">
+                <li data-etape="verrou">Visage verrouillé</li>
+                <li data-etape="envoi">Envoi chiffré</li>
+                <li data-etape="analyse">Analyse des traits du visage</li>
+                <li data-etape="comparaison">Comparaison avec les photos publiées</li>
+            </ol>
+
+            <button class="scan__declencheur" type="button" data-declencher aria-label="<?= $retrait ? 'Prendre le selfie et ne plus apparaître' : 'Prendre le selfie' ?>">
+                <?php // Un tiers de l'anneau se remplit à chaque image de la rafale. ?>
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <circle class="scan__anneau" cx="50" cy="50" r="46"></circle>
                     <?php for ($i = 0; $i < 3; $i++): ?>
-                        <path class="camera__tiers" d="M140 3A137 177 0 1 1 140 357A137 177 0 1 1 140 3" pathLength="3" style="--i:<?= $i ?>" data-tiers></path>
+                        <circle class="scan__tiers" cx="50" cy="50" r="46" pathLength="3" data-tiers></circle>
                     <?php endfor ?>
                 </svg>
-                <span class="camera__balayage"></span>
-            </span>
-            <span class="pastille camera__direct"><i></i>Caméra active</span>
-            <span class="pastille pastille--sombre camera__conseil" data-conseil aria-live="polite">Garde ton visage dans l’ovale</span>
-            <span class="camera__flash"></span>
+                <span class="scan__rond"></span>
+            </button>
+            <span class="scan__flash"></span>
         </div>
 
         <div class="visage__texte">
@@ -82,7 +99,6 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
             <?php endif ?>
 
             <div class="visage__actions">
-                <button class="bouton visage__declencheur" type="button" data-declencher><span class="visage__rond" aria-hidden="true"></span><span>Prendre le selfie</span></button>
                 <label class="visage__importer"><input type="file" accept="image/*" data-importer><span class="visage__importer-texte">Pas de caméra ? Importer une photo</span><span class="visage__importer-texte--large">Pas de webcam ? Importer une photo</span></label>
             </div>
 
@@ -103,34 +119,65 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
         <div class="resultats">
             <div class="resultats__tete">
                 <div>
-                    <p class="surtitre surtitre--orange">Résultats</p>
+                    <p class="surtitre surtitre--orange">Résultats de recherche</p>
                     <h2 class="resultats__titre" data-titre></h2>
                     <p class="resultats__sous-titre"><span data-sous-titre></span> · <button type="button" class="lien-orange resultats__refaire" data-refaire>Refaire un selfie</button></p>
                 </div>
                 <img class="resultats__selfie" data-selfie alt="Ton selfie">
             </div>
-            <ul class="resultats__evenements" data-evenements></ul>
+
+            <?php // Toutes les photos trouvées, dans un seul dossier : on le feuillette, on choisit, on télécharge, sans quitter la page. ?>
+            <div class="dossier-trouve">
+                <span class="album album--3 dossier-trouve__album" aria-hidden="true">
+                    <span class="album__scene">
+                        <img class="album__fond" src="<?= $v->asset('img/public/dossier-3.svg') ?>" alt="">
+                        <span data-couverture></span>
+                        <span class="album__verre" style="--masque:url(<?= $v->asset('img/public/dossier-masque.svg') ?>)"></span>
+                        <img class="album__face" src="<?= $v->asset('img/public/dossier-face.svg') ?>" alt="">
+                        <strong class="album__titre">Résultats de recherche</strong>
+                        <small class="album__details" data-details-dossier></small>
+                        <span class="album__sigle">ESMA</span>
+                    </span>
+                </span>
+                <div class="dossier-trouve__texte">
+                    <h3>Résultats de recherche</h3>
+                    <p data-resume-dossier></p>
+                    <div class="dossier-trouve__actions">
+                        <button class="bouton bouton--contour" type="button" data-selectionner>Sélectionner</button>
+                        <form method="post" action="<?= $v->url('/me-retrouver/zip') ?>" data-tout><input type="hidden" name="photos">
+                            <button class="bouton bouton--nuit"><span data-tout-texte>Tout télécharger</span></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <form class="selection selection--resultats" method="post" action="<?= $v->url('/me-retrouver/zip') ?>" hidden data-selection>
+                <input type="hidden" name="photos">
+                <p aria-live="polite"><strong><span data-nombre></span></strong> <small data-poids></small></p>
+                <button class="selection__annuler" type="button" data-annuler>Annuler</button>
+                <button class="bouton">↓ Télécharger (.zip)</button>
+            </form>
+
+            <div class="resultats__groupes" data-groupes></div>
             <section class="resultats__possibles" data-possibles hidden>
                 <h3>Peut-être toi aussi</h3>
                 <p>La ressemblance est moins nette sur ces photos : regarde si c’est bien toi.</p>
                 <ul class="resultats__grille" data-grille-possibles></ul>
             </section>
             <p class="resultats__pied"><a class="lien-discret" href="<?= $v->url('/me-retrouver/ne-plus-apparaitre') ?>">Ne plus apparaître dans la recherche</a></p>
+            <?= $v->partiel('partiels/visionneuse', ['titre' => 'Résultats de recherche', 'retour' => 'Retour aux résultats']) ?>
         </div>
     </template>
 
-    <template data-modele="evenement">
-        <li class="trouve">
-            <div class="trouve__tete">
-                <a class="trouve__titre" data-lien><strong data-titre></strong><small data-details></small></a>
-                <form method="post" data-zip><input type="hidden" name="photos"><button class="puce puce--creme" aria-label="Télécharger toutes ces photos">Tout ↓</button></form>
-            </div>
-            <ul class="trouve__photos" data-photos></ul>
-        </li>
+    <template data-modele="groupe">
+        <section class="groupe">
+            <h3 class="groupe__titre"><a data-lien><strong data-titre></strong></a><small data-details></small></h3>
+            <ul class="resultats__grille" data-photos></ul>
+        </section>
     </template>
 
     <template data-modele="photo">
-        <li class="trouve__photo"><a data-lien><img data-image alt="" loading="lazy" decoding="async"></a></li>
+        <li class="trouvee"><a data-lien><img data-image alt="" loading="lazy" decoding="async"></a><button class="coche" type="button" role="checkbox" aria-checked="false"></button></li>
     </template>
 
     <template data-modele="retire">

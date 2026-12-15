@@ -54,6 +54,26 @@ final class PhotoDepot
         return $requete->fetchAll();
     }
 
+    /**
+     * Des photos publiques choisies par leur uuid, dans plusieurs événements (le dossier « Résultats de recherche »),
+     * dans l'ordre demandé. Les photos masquées ou d'un événement hors ligne sont ignorées.
+     * @param list<string> $uuids
+     */
+    public function publiquesParUuid(array $uuids): array
+    {
+        if ($uuids === []) {
+            return [];
+        }
+        $marques = implode(',', array_fill(0, count($uuids), '?'));
+        $requete = $this->pdo->prepare(
+            "SELECT p.id, p.uuid, p.evenement_id, p.numero, p.extension, p.poids, e.slug FROM photos p JOIN evenements e ON e.id = p.evenement_id
+             WHERE p.uuid IN ($marques) AND p.statut = 'traitee' AND e.statut = 'publie'"
+        );
+        $requete->execute(array_values($uuids));
+        $parUuid = array_column($requete->fetchAll(), null, 'uuid');
+        return array_values(array_filter(array_map(static fn (string $u): ?array => $parUuid[$u] ?? null, $uuids)));
+    }
+
     public function existeParSha1(int $evenementId, string $sha1): bool
     {
         $requete = $this->pdo->prepare('SELECT 1 FROM photos WHERE evenement_id = ? AND sha1 = ?');

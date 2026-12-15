@@ -63,3 +63,47 @@ test('texteRetrait parle des photos passées et futures', () => {
     assert.match(texteRetrait(4), /4 photos/);
     assert.match(texteRetrait(1), /1 photo\./);
 });
+
+test('le scanner : image qui couvre l’écran', async () => {
+    const { couvrir } = await import('../../public/assets/js/public/selfie-outils.js');
+    // Vidéo 4:3 dans un écran 3:4 : on agrandit jusqu'à la hauteur, les côtés débordent.
+    const c = couvrir(640, 480, 300, 400);
+    assert.equal(c.echelle, 400 / 480);
+    assert.equal(c.dy, 0);
+    assert.ok(c.dx < 0);
+    assert.equal(c.dx * 2 + 640 * c.echelle, 300);
+});
+
+test('le scanner : angles de la tête depuis la matrice de MediaPipe', async () => {
+    const { angles } = await import('../../public/assets/js/public/selfie-outils.js');
+    const identite = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const a = angles(identite);
+    for (const v of Object.values(a)) assert.ok(Math.abs(v) < 1e-9);
+    // Tête tournée de 30° (rotation autour de l'axe vertical), écrite colonne par colonne.
+    const t = (30 * Math.PI) / 180;
+    const tourne = [Math.cos(t), 0, -Math.sin(t), 0, 0, 1, 0, 0, Math.sin(t), 0, Math.cos(t), 0, 0, 0, 0, 1];
+    assert.ok(Math.abs(Math.abs(angles(tourne).lacet) - 30) < 1e-6);
+    // Repère retourné (visage « de dos » à 180°) : on lit quand même une tête de face.
+    const retourne = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1];
+    assert.ok(Math.abs(angles(retourne).tangage) < 1e-6);
+});
+
+test('le scanner : pastilles et bulle', async () => {
+    const { evaluer, boite, visee } = await import('../../public/assets/js/public/selfie-outils.js');
+    const face = { lacet: 2, tangage: -3, roulis: 1 };
+    const centre = { x: 0.3, y: 0.24, l: 0.4, h: 0.44 };
+    assert.deepEqual(evaluer({ visage: centre, tete: face, nombre: 1, lumiere: 120 }), { position: true, regard: true, code: 'pret', texte: 'Parfait ! Appuie sur le bouton' });
+    assert.equal(evaluer({ visage: null, tete: null, nombre: 0 }).code, 'absent');
+    assert.equal(evaluer({ visage: centre, tete: face, nombre: 2 }).code, 'plusieurs');
+    assert.equal(evaluer({ visage: { ...centre, l: 0.2, x: 0.4 }, tete: face, nombre: 1 }).code, 'loin');
+    assert.equal(evaluer({ visage: { ...centre, l: 0.9, x: 0.05 }, tete: face, nombre: 1 }).code, 'pres');
+    assert.equal(evaluer({ visage: { ...centre, x: 0.02 }, tete: face, nombre: 1 }).code, 'decentre');
+    const tourne = evaluer({ visage: centre, tete: { ...face, lacet: 25 }, nombre: 1 });
+    assert.deepEqual([tourne.position, tourne.regard, tourne.code], [true, false, 'tourne']);
+    assert.equal(evaluer({ visage: centre, tete: { ...face, roulis: -20 }, nombre: 1 }).code, 'penche');
+    assert.equal(evaluer({ visage: centre, tete: face, nombre: 1, lumiere: 20 }).code, 'sombre');
+    assert.deepEqual(boite([{ x: 0.2, y: 0.3 }, { x: 0.6, y: 0.1 }, { x: 0.4, y: 0.8 }]), { x: 0.2, y: 0.1, l: 0.39999999999999997, h: 0.7000000000000001 });
+    const v = visee(centre);
+    assert.ok(v.l > centre.l && v.h > centre.h);
+    assert.ok(Math.abs(v.x + v.l / 2 - 0.5) < 1e-9);
+});

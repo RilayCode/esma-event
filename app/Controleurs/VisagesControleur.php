@@ -91,7 +91,7 @@ final class VisagesControleur
         $evenement = $requete->texte('evenement') !== '' ? $this->s->evenements->trouverPublie($requete->texte('evenement')) : null;
         // Un jeton propre à ce navigateur, gardé dans la session : il sert à la limite de 5 recherches par heure.
         $_SESSION['visage_navigateur'] ??= bin2hex(random_bytes(16));
-        return $this->s->vue->page('public/gabarit', 'public/me-retrouver', [
+        $page = $this->s->vue->page('public/gabarit', 'public/me-retrouver', [
             'titre' => $mode === 'retrait' ? 'Ne plus apparaître' : 'Me retrouver',
             'rubrique' => $mode === 'retrait' ? 'vie-privee' : 'me-retrouver',
             'script' => $active ? 'selfie' : null,
@@ -100,6 +100,13 @@ final class VisagesControleur
             'evenement' => $evenement,
             'derniere' => $this->s->evenements->dernierePublication(),
         ]);
+        if (!$active) {
+            return $page;
+        }
+        // Le maillage du visage en direct tourne en WebAssembly (assets/vendor/mediapipe) : permis sur cette page seulement.
+        $entetes = $page->entetes;
+        $entetes['Content-Security-Policy'] = str_replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", $entetes['Content-Security-Policy']);
+        return new Reponse($page->statut, $page->corps, $entetes);
     }
 
     /** Ce que les deux appels ont en commun : interrupteur, limite, et images valables. @return list<string> */
@@ -168,6 +175,8 @@ final class VisagesControleur
         return [
             'uuid' => $photo['uuid'],
             'miniature' => $this->s->vue->media($photo['evenement_id'], $photo['uuid'], 'm'),
+            'ecran' => $this->s->vue->media($photo['evenement_id'], $photo['uuid'], 'e'),
+            'page' => $this->s->vue->url('/evenements/' . rawurlencode($photo['slug'])),
             'lien' => $this->s->vue->url('/evenements/' . rawurlencode($photo['slug'])) . '#photo-' . $photo['uuid'],
             'titre' => $photo['titre'],
             'poids' => (int) $photo['poids'],

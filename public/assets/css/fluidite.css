@@ -31,24 +31,28 @@ main { view-transition-name: page; }
 @keyframes page-revenir { from { opacity: 0; transform: scale(.98); } }
 
 /* ---------- La pastille du menu ----------
-   Une seule pastille sombre glisse d'un onglet à l'autre dès qu'on touche, avant même que la page arrive.
-   Sans JavaScript (.onglets--pret absent), l'onglet courant garde son fond comme avant. */
+   Une seule pastille sombre, posée sous l'onglet courant. Au toucher d'un autre onglet, elle s'étire vers lui comme
+   une goutte, « prend » l'onglet, puis se resserre dessus (animation en JavaScript, fluidite.js).
+   Elle est un <i> : le menu téléphone cache tous ses <span> sauf les icônes.
+   L'onglet courant ne perd son propre fond que si la pastille est bien là : sans elle, il reste marqué comme avant. */
 @media (max-width: 1100px) and (min-width: 721px) { .onglets { position: relative; } }
 .onglets a { position: relative; z-index: 1; }
-.onglets__pastille {
-    position: absolute; left: 0; top: 0; z-index: 0; width: var(--l, 0); height: var(--h, 0); translate: var(--x, 0) var(--y, 0);
-    border-radius: 40px; background: var(--nuit); opacity: 0; scale: .85; pointer-events: none;
-    transition: translate .42s var(--souple), width .42s var(--souple), height .42s var(--souple), opacity .2s, scale .3s var(--souple);
+.onglets > .onglets__pastille {
+    position: absolute; left: 0; top: 0; z-index: 0; display: block; width: var(--l, 0); height: var(--h, 0); translate: var(--x, 0) var(--y, 0);
+    border-radius: 40px; background: var(--nuit); box-shadow: 0 6px 16px #0e152640; opacity: 0; pointer-events: none;
+    transition: opacity .2s;
 }
-.onglets__pastille--la { opacity: 1; scale: 1; }
-.onglets__pastille--sans-elan { transition: none; }
-.onglets--pret a[aria-current] { background: transparent; }
-.onglets--pret a { transition: color .3s .05s, transform .2s var(--souple); }
+.onglets > .onglets__pastille--la { opacity: 1; }
+.onglets:has(> .onglets__pastille--la) a[aria-current] { background: transparent; }
+.onglets--pret a { transition: color .25s, transform .2s var(--souple); }
 /* Pendant le changement, la couleur suit la pastille, pas la page encore affichée. */
 .onglets--change a[aria-current]:not(.onglet--vise) { color: var(--texte-2); }
-.onglets--change a.onglet--vise { color: #fff; }
+.onglets--change a.onglet--vise { color: #fff; transition-delay: .12s; }
 .onglets--pret a:hover:not([aria-current], .onglet--vise) { background: var(--creme); }
 .onglets--change a.onglet--vise:hover { background: transparent; }
+/* D'une page à l'autre, le menu ne se fond pas : la pastille vivante de la nouvelle page continue son glissement. */
+::view-transition-old(menu) { animation: none; opacity: 0; }
+::view-transition-new(menu) { animation: none; }
 
 /* ---------- Barre de chargement ---------- */
 .chargement {
@@ -136,12 +140,47 @@ html:has(.chargement--va) { cursor: progress; }
 .moi__sons[aria-pressed=false] .moi__onde i { height: 3px; }
 @keyframes onde { 0%, 100% { height: 35%; } 50% { height: 95%; } }
 
+/* ---------- Notifications (notifications.js) ----------
+   Le badge : le point orange devient une pastille chiffrée. */
+.point.point--chiffre:not([hidden]) {
+    display: grid; place-items: center; width: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
+    color: #fff; font: 800 11px/1 Inter, system-ui, sans-serif; font-style: normal; font-variant-numeric: tabular-nums;
+}
+.onglets .point--chiffre { right: 4px; top: 4px; }
+.moi summary .point--chiffre { right: -5px; top: -5px; }
+/* Le message d'arrivée : il descend du haut, se tient, puis file dans l'icône. */
+.annonce-nouveaute {
+    position: fixed; left: 0; right: 0; top: calc(14px + env(safe-area-inset-top)); z-index: 45; display: flex; align-items: center; gap: 14px;
+    width: min(calc(100vw - 24px), 420px); margin: 0 auto; padding: 10px 10px 10px 10px; border-radius: 24px;
+    background: var(--nuit); color: #fff; box-shadow: 0 18px 40px #0d143352, 0 0 0 1px #ffffff14 inset;
+    animation: annonce-arrive .6s cubic-bezier(.2, .9, .25, 1.15) both; transform-origin: 50% 0;
+}
+.annonce-nouveaute img, .annonce-nouveaute__vide { flex: none; width: 54px; height: 54px; border-radius: 16px; object-fit: cover; background: var(--orange); }
+.annonce-nouveaute__texte { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.annonce-nouveaute__texte small:first-child { color: #ff9a6b; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.annonce-nouveaute strong { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.annonce-nouveaute__texte small + strong + small { color: #ffffffa6; font-size: 12px; }
+.annonce-nouveaute__fermer { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #ffffff1a; color: #fff; font-size: 13px; }
+.annonce-nouveaute__fermer:hover { background: #ffffff33; }
+/* Une barre fine se vide pendant l'affichage : on sait combien de temps il reste. */
+.annonce-nouveaute::after {
+    content: ""; position: absolute; left: 22px; right: 22px; bottom: 5px; height: 2px; border-radius: 2px; background: #ffffff40;
+    transform-origin: left; animation: annonce-temps 3.6s linear .6s both;
+}
+.annonce-nouveaute:hover::after { animation-play-state: paused; }
+@keyframes annonce-arrive { from { opacity: 0; transform: translateY(-120%) scale(.92); } }
+@keyframes annonce-temps { to { transform: scaleX(0); } }
+@media (max-width: 720px) { .annonce-nouveaute { top: calc(10px + env(safe-area-inset-top)); } }
+
 /* ---------- Mouvement réduit ---------- */
 @media (prefers-reduced-motion: reduce) {
-    .onglets__pastille, .onglets--pret a, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { transition: none; }
+    .onglets--pret a, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { transition: none; }
     .chargement--va { transition: opacity .15s; transform: scaleX(.6); }
     .souvenirs li::after { animation: none; }
     .vignette img, .pile__photo img, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { filter: none !important; }
     .coche[aria-checked=true]::before, .message > *, .moi__onde i { animation: none !important; }
     .coche::after { transition: none !important; }
+    .annonce-nouveaute { animation-name: apparaitre-simple; }
+    .annonce-nouveaute::after { animation: none; }
 }
+@keyframes apparaitre-simple { from { opacity: 0; } }

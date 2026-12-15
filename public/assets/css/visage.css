@@ -12,7 +12,7 @@
 .visage__surtitre, .visage__assurance, .visage__importer-texte--large, .visage__chapo span { display: none; }
 .visage h1 { order: 1; font-size: 34px; }
 .visage__chapo { order: 2; margin-top: -4px; font-size: 15px; color: var(--texte-2); }
-.camera { order: 3; }
+.scan { order: 3; }
 .visage__libelle { order: 4; margin-top: 6px; font-size: 13px; font-weight: 700; }
 .visage__portee { order: 5; display: flex; flex-wrap: wrap; gap: 8px; }
 .visage__accord { order: 4; }
@@ -30,11 +30,6 @@
 .puce--creme { min-height: 30px; padding: 4px 12px; background: var(--creme); box-shadow: none; font-size: 13px; }
 .puce--creme:hover { background: var(--creme-fonce); }
 
-.visage__declencheur {
-    width: 100%; min-height: 58px; border-radius: 29px; font-size: 16px; gap: 12px;
-    box-shadow: 0 10px 22px #ed5c294d;
-}
-.visage__rond { width: 22px; height: 22px; border: 3px solid #fff; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--orange), inset 0 0 0 8px #fff; }
 .visage__importer { position: relative; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--nuit); text-decoration: underline; text-underline-offset: 3px; }
 .visage__importer input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .visage__importer:has(input:disabled) { opacity: .4; cursor: not-allowed; }
@@ -46,78 +41,134 @@
 .visage__accord input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--orange); }
 .visage__accord b { color: var(--nuit); }
 
-/* ---------- La caméra ---------- */
-
-.camera {
-    position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 342 / 330; overflow: hidden;
-    border-radius: 32px; background: #1a1a1f; isolation: isolate; color: #fff;
+/* ---------- Le scanner ----------
+   Vidéo en miroir, maillage violet du visage (canvas), cadre de visée à quatre coins qui suit le visage,
+   consignes vertes qui se valident en direct, bulle sombre au centre, gros déclencheur rond en bas.
+   Sur téléphone, il prend tout l'écran dès que la caméra s'ouvre (.scan--plein). */
+.scan {
+    --violet: #8f73ff; --violet-vif: #b7a5ff; --ok: #22b573;
+    position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; max-height: calc(100svh - 190px);
+    overflow: hidden; border-radius: 32px; background: radial-gradient(120% 80% at 50% 30%, #1b1f33, #07090f); color: #fff; isolation: isolate;
 }
-.camera__video, .camera__fige { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0; transition: opacity .5s; }
-.camera--importee .camera__fige { object-fit: contain; transform: none; }
-.camera__voile { position: absolute; inset: 0; background: #0e152659; pointer-events: none; }
-.camera:is([data-etat="active"], [data-etat="cadrage"], [data-etat="capture"]) .camera__video { opacity: 1; }
-.camera:is([data-etat="analyse"], [data-etat="trouve"]) .camera__fige[src] { opacity: 1; }
-
-.camera__invitation {
-    position: relative; z-index: 2; display: grid; justify-items: center; gap: 4px; max-width: 78%; padding: 18px; border-radius: 24px;
-    text-align: center; transition: opacity .3s, transform .3s var(--souple);
+.scan__video, .scan__fige { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0; transition: opacity .5s; }
+.scan--importee .scan__fige { object-fit: contain; transform: none; }
+.scan:is([data-etat="active"], [data-etat="cadrage"], [data-etat="capture"]) .scan__video { opacity: 1; }
+.scan:is([data-etat="analyse"], [data-etat="trouve"]) .scan__fige[src] { opacity: 1; }
+.scan__maillage { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .4s; }
+.scan:is([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .scan__maillage { opacity: 0; }
+.scan[data-etat="trouve"] .scan__maillage { opacity: .35; }
+/* Bords assombris et une trame fine : l'œil va au visage, et l'écran a l'air d'un appareil de mesure. */
+.scan__ombre {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 70% 62% at 50% 44%, transparent 55%, #05070dcc 100%),
+                linear-gradient(#ffffff08 1px, transparent 1px) 0 0 / 100% 22px;
 }
-.camera__invitation b { font-size: 17px; }
-.camera__invitation small { font-size: 13px; color: #ffffffb3; }
-.camera__loupe { width: 40px; height: 40px; margin-bottom: 6px; padding: 9px; border-radius: 50%; background: var(--orange); box-sizing: content-box; -webkit-mask: none; mask: none; position: relative; }
-.camera__loupe::after { content: ""; position: absolute; inset: 9px; background: #fff; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
-.camera:not([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .camera__invitation { opacity: 0; transform: scale(.9); pointer-events: none; }
-.camera[data-etat="ouverture"] .camera__invitation { opacity: .6; }
-.camera[data-etat="ouverture"] .camera__loupe { animation: visage-battre 1s ease-in-out infinite; }
+.scan[data-etat="analyse"] .scan__ombre { background-color: #07091259; transition: background-color .4s; }
 
-/* L'ovale : le pointillé de la maquette, et par-dessus le tracé qui se remplit pendant la prise. */
-.camera__ovale { position: absolute; inset: 0; margin: auto; width: var(--ovale-l); height: var(--ovale-h); pointer-events: none; transition: transform .5s var(--souple), opacity .4s; }
-.camera__ovale > img, .camera__ovale svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Hors de l'ovale, l'image s'assombrit : le regard va au visage. */
-.camera__ovale::before { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 100vmax #0e1526; opacity: 0; transition: opacity .5s; }
-.camera:is([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .camera__ovale { opacity: .35; }
-.camera[data-etat="active"] .camera__ovale { animation: visage-respirer 3.2s ease-in-out infinite; }
-.camera:is([data-etat="cadrage"], [data-etat="capture"]) .camera__ovale::before { opacity: .35; }
-.camera:is([data-etat="analyse"], [data-etat="trouve"]) .camera__ovale::before { opacity: .62; }
+/* Le cadre de visée : quatre coins blancs arrondis, posés autour du visage par scan.js (--x, --y, --l, --h). */
+.scan__visee { position: absolute; left: var(--x, 19%); top: var(--y, 16%); width: var(--l, 62%); height: var(--h, 60%); pointer-events: none; transition: opacity .3s; }
+.scan__visee > i { position: absolute; width: 18%; max-width: 46px; aspect-ratio: 1; border: 0 solid #fff; filter: drop-shadow(0 0 6px #00000059); transition: border-color .3s, transform .3s var(--souple); }
+.scan__visee > i:nth-child(1) { left: 0; top: 0; border-width: 4px 0 0 4px; border-top-left-radius: 22px; }
+.scan__visee > i:nth-child(2) { right: 0; top: 0; border-width: 4px 4px 0 0; border-top-right-radius: 22px; }
+.scan__visee > i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 22px; }
+.scan__visee > i:nth-child(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 22px; }
+.scan:is([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .scan__visee { opacity: .45; }
+/* Tout est bon : les coins se resserrent d'un cran, comme une mise au point. */
+.scan--pret .scan__visee > i:nth-child(1) { transform: translate(5px, 5px); }
+.scan--pret .scan__visee > i:nth-child(2) { transform: translate(-5px, 5px); }
+.scan--pret .scan__visee > i:nth-child(3) { transform: translate(5px, -5px); }
+.scan--pret .scan__visee > i:nth-child(4) { transform: translate(-5px, -5px); }
+/* La ligne de balayage : elle descend dans le cadre pendant le cadrage et l'analyse. */
+.scan__ligne { position: absolute; left: 6%; right: 6%; top: 0; height: 2px; border-radius: 2px; background: var(--violet-vif); box-shadow: 0 0 14px 3px #8f73ffb3, 0 0 40px 8px #8f73ff4d; opacity: 0; }
+.scan:is([data-etat="active"]) .scan__ligne { opacity: .55; animation: scan-balayer 2.6s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+.scan[data-etat="analyse"] .scan__ligne { opacity: 1; animation: scan-balayer 1.1s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
 
-.camera__tiers { fill: none; stroke: var(--orange); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0 3; transition: stroke-dasharray .3s var(--souple), stroke .4s; }
-.camera__tiers:nth-child(2) { stroke-dashoffset: -1; }
-.camera__tiers:nth-child(3) { stroke-dashoffset: -2; }
-.camera__tiers.fait { stroke-dasharray: 1 2; }
-.camera[data-etat="analyse"] svg { animation: visage-lueur 1.4s ease-in-out infinite; }
-.camera[data-etat="trouve"] .camera__tiers { stroke: var(--vert); }
-.camera[data-etat="trouve"] .camera__ovale { transform: scale(1.06); }
+/* L'invitation, avant que la caméra s'ouvre. */
+.scan__invitation { position: relative; z-index: 3; display: grid; justify-items: center; gap: 6px; max-width: 80%; padding: 18px; text-align: center; transition: opacity .3s, transform .3s var(--souple); }
+.scan__invitation b { font-size: 18px; }
+.scan__invitation small { font-size: 13px; color: #ffffffb3; }
+.scan__icone { position: relative; width: 64px; height: 64px; margin-bottom: 8px; border-radius: 22px; background: #8f73ff26; box-shadow: inset 0 0 0 1px #8f73ff66; }
+.scan__icone i { position: absolute; width: 16px; height: 16px; border: 0 solid var(--violet-vif); }
+.scan__icone i:nth-child(1) { left: 14px; top: 14px; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+.scan__icone i:nth-child(2) { right: 14px; top: 14px; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+.scan__icone i:nth-child(3) { left: 14px; bottom: 14px; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+.scan__icone i:nth-child(4) { right: 14px; bottom: 14px; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
+.scan[data-etat="ouverture"] .scan__icone { animation: scan-battre 1s ease-in-out infinite; }
+.scan:not([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .scan__invitation { opacity: 0; transform: scale(.9); pointer-events: none; }
 
-/* Le balayage pendant l'analyse : une bande lumineuse descend dans l'ovale. */
-.camera__balayage { position: absolute; inset: 4px; border-radius: 50%; overflow: hidden; opacity: 0; transition: opacity .3s; }
-.camera__balayage::before {
-    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 38%;
-    background: linear-gradient(180deg, #ef562d00, #ef562d40 70%, #ffd2c2cc 98%, #ef562d00);
-    transform: translateY(-100%);
+/* Les consignes, en haut : grises tant qu'elles ne sont pas remplies, vertes avec une coche qui se trace. */
+.scan__consignes { position: absolute; top: 16px; left: 50%; z-index: 3; display: flex; gap: 8px; translate: -50% 0; width: max-content; max-width: calc(100% - 24px); transition: opacity .3s, translate .3s var(--souple); }
+.consigne {
+    display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 6px; border-radius: 999px;
+    background: #0b0f1a8c; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px #ffffff1f;
+    font-size: 12.5px; font-weight: 700; white-space: nowrap; transition: background-color .3s, box-shadow .3s;
 }
-.camera[data-etat="analyse"] .camera__balayage { opacity: 1; }
-.camera[data-etat="analyse"] .camera__balayage::before { animation: visage-balayer 1.5s cubic-bezier(.45, 0, .55, 1) infinite; }
-
-.pastille {
-    position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
-    background: #fff; color: var(--nuit); font-size: 12px; font-weight: 700; white-space: nowrap;
-    transition: opacity .3s, transform .3s var(--souple), background-color .3s;
+.consigne__coche { position: relative; flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px #ffffff73; transition: background-color .25s, box-shadow .25s; }
+.consigne__coche::after {
+    content: ""; position: absolute; inset: 5px 4px; clip-path: inset(0 100% 0 0); transition: clip-path .1s;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 13' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 6.8 4 4 9-9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.pastille--sombre { background: #00000073; color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.camera__direct { top: 16px; left: 16px; }
-.camera__direct i { width: 8px; height: 8px; border-radius: 50%; background: var(--vert); animation: visage-battre 1.6s ease-in-out infinite; }
-.camera__conseil { bottom: 16px; left: 50%; translate: -50% 0; }
-.camera[data-avis="sombre"] .camera__conseil { background: #ef562dd9; }
-.camera:not([data-etat="active"], [data-etat="cadrage"], [data-etat="capture"]) .camera__direct { opacity: 0; transform: translateY(-6px); }
-.camera:is([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .camera__conseil { opacity: 0; transform: translateY(6px); }
-.camera[data-etat="analyse"] .camera__conseil::after { content: ""; width: 14px; height: 14px; border: 2px solid #ffffff59; border-top-color: #fff; border-radius: 50%; animation: visage-tourner .8s linear infinite; }
+.consigne--ok { background: var(--ok); box-shadow: 0 6px 16px #22b57359; }
+.consigne--ok .consigne__coche { background: #ffffff33; box-shadow: none; }
+.consigne--ok .consigne__coche::after { clip-path: inset(0); transition: clip-path .28s cubic-bezier(.65, 0, .35, 1) .05s; }
+.scan:not([data-etat="active"], [data-etat="cadrage"], [data-etat="capture"]) .scan__consignes, .scan--simple .scan__consignes { opacity: 0; translate: -50% -10px; pointer-events: none; }
 
-.camera__flash { position: absolute; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
+/* La bulle, au centre bas : ce qu'il faut faire, puis « Parfait ! Appuie sur le bouton ». */
+.scan__bulle {
+    position: absolute; left: 50%; bottom: 128px; z-index: 3; max-width: calc(100% - 40px); padding: 11px 18px; border-radius: 16px; transform: translateX(-50%);
+    background: #0b0f1ab3; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 8px 24px #0000004d;
+    font-size: 15px; font-weight: 700; text-align: center; transition: opacity .3s, background-color .3s;
+}
+.scan--pret .scan__bulle { background: #0b0f1acc; box-shadow: 0 0 0 1px #22b57399, 0 8px 24px #0000004d; }
+.scan[data-avis="sombre"] .scan__bulle { background: #ef562dd9; }
+.scan:not([data-etat="active"], [data-etat="cadrage"], [data-etat="capture"], [data-etat="ouverture"]) .scan__bulle { opacity: 0; pointer-events: none; }
+.scan[data-etat="ouverture"] .scan__bulle { opacity: 0; }
 
-@keyframes visage-respirer { 50% { transform: scale(1.025); } }
-@keyframes visage-battre { 50% { opacity: .35; } }
-@keyframes visage-lueur { 50% { filter: drop-shadow(0 0 10px #ef562dcc); } }
-@keyframes visage-balayer { to { transform: translateY(300%); } }
+/* Le déclencheur : rond blanc dans un anneau violet ; l'anneau s'allume quand tout est bon, se remplit pendant la rafale. */
+.scan__declencheur { position: absolute; left: 50%; bottom: 26px; z-index: 3; width: 84px; height: 84px; translate: -50% 0; border-radius: 50%; transition: opacity .3s, scale .2s var(--souple); }
+.scan__declencheur svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; overflow: visible; }
+.scan__anneau { fill: none; stroke: var(--violet); stroke-width: 5; opacity: .55; transition: opacity .3s; }
+.scan__tiers { fill: none; stroke: var(--violet-vif); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 3; transition: stroke-dasharray .28s var(--souple); }
+.scan__tiers:nth-of-type(3) { stroke-dashoffset: -1; }
+.scan__tiers:nth-of-type(4) { stroke-dashoffset: -2; }
+.scan__tiers.fait { stroke-dasharray: .92 2.08; }
+.scan__rond { position: absolute; inset: 11px; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px #0000004d; transition: inset .2s var(--souple), background-color .2s; }
+.scan__declencheur:active:not(:disabled) .scan__rond { inset: 15px; }
+.scan__declencheur:disabled { opacity: .45; }
+.scan--pret .scan__anneau { opacity: 1; filter: drop-shadow(0 0 6px #8f73ffcc); animation: scan-lueur 1.4s ease-in-out infinite; }
+.scan:is([data-etat="analyse"], [data-etat="trouve"]) .scan__declencheur { opacity: 0; scale: .8; pointer-events: none; }
+.scan[data-etat="attente"]:not(.scan--plein) .scan__declencheur { opacity: .9; }
+
+/* Fermer, en plein écran seulement. */
+.scan__fermer { position: absolute; left: 14px; top: 14px; z-index: 4; display: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #0b0f1a8c; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 15px; }
+
+/* Les étapes de l'analyse, en bas, à la place du déclencheur. */
+.scan__etapes { position: absolute; left: 50%; bottom: 22px; z-index: 3; display: grid; gap: 7px; width: min(320px, calc(100% - 40px)); padding: 14px 16px; translate: -50% 12px; border-radius: 20px; background: #0b0f1ad9; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px #8f73ff40; font: 600 13px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .01em; opacity: 0; pointer-events: none; transition: opacity .35s, translate .35s var(--souple); }
+.scan:is([data-etat="analyse"], [data-etat="trouve"]) .scan__etapes { opacity: 1; translate: -50% 0; }
+.scan__etapes li { display: flex; align-items: center; gap: 10px; color: #ffffff66; transition: color .3s; }
+.scan__etapes li::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 2px #ffffff40; }
+.scan__etapes li[data-etat="encours"] { color: #fff; }
+.scan__etapes li[data-etat="encours"]::before { box-shadow: inset 0 0 0 2px #8f73ff4d; border: 2px solid transparent; border-top-color: var(--violet-vif); box-sizing: border-box; animation: visage-tourner .7s linear infinite; }
+.scan__etapes li[data-etat="fait"] { color: #d9f7e8; }
+.scan__etapes li[data-etat="fait"]::before { background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 13' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 6.8 4 4 9-9'/%3E%3C/svg%3E") center / 8px no-repeat; box-shadow: none; animation: visage-pop .3s var(--souple); }
+
+.scan__flash { position: absolute; inset: 0; z-index: 5; background: #fff; opacity: 0; pointer-events: none; }
+
+/* Téléphone : la caméra prend tout l'écran, comme une appli d'appareil photo. */
+.scan--plein { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; }
+.scan--plein .scan__fermer { display: grid; }
+.scan--plein .scan__consignes { top: calc(16px + env(safe-area-inset-top)); left: auto; right: 12px; translate: 0 0; flex-direction: column; align-items: flex-end; }
+.scan--plein.scan:not([data-etat="active"], [data-etat="cadrage"], [data-etat="capture"]) .scan__consignes { translate: 0 -10px; }
+.scan--plein .scan__fermer { top: calc(14px + env(safe-area-inset-top)); }
+.scan--plein .scan__declencheur { bottom: calc(30px + env(safe-area-inset-bottom)); }
+.scan--plein .scan__bulle { bottom: calc(136px + env(safe-area-inset-bottom)); }
+.scan--plein .scan__etapes { bottom: calc(26px + env(safe-area-inset-bottom)); }
+html.scan-ouvert, html.scan-ouvert body { overflow: hidden; }
+@media (min-width: 380px) { .scan--plein .scan__consignes { left: 50%; right: auto; translate: -50% 0; flex-direction: row; } }
+
+@keyframes scan-balayer { from { top: 4%; } to { top: 96%; } }
+@keyframes scan-battre { 50% { opacity: .45; scale: .94; } }
+@keyframes scan-lueur { 50% { filter: drop-shadow(0 0 12px #b7a5ffee); } }
 @keyframes visage-tourner { to { rotate: 1turn; } }
 @keyframes visage-arriver { from { opacity: 0; transform: translateY(18px); } }
 @keyframes visage-apparaitre { from { opacity: 0; } }
@@ -131,32 +182,39 @@
 .resultats__refaire { font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .resultats__selfie { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; transform: scaleX(-1); box-shadow: 0 0 0 3px #fff, 0 6px 16px #0d143326; animation: visage-arriver .5s .1s var(--souple) backwards; }
 
-.resultats__evenements { display: grid; gap: 14px; }
-.trouve, .resultats__possibles {
-    padding: 18px; border-radius: 26px; background: #fff; box-shadow: 0 6px 16px #0d14330f;
-    animation: visage-arriver .5s calc(var(--rang, 0) * 90ms + 120ms) var(--souple) backwards;
-}
-.trouve { --barre: var(--nuit); }
-.trouve:nth-child(3n + 2) { --barre: var(--orange); }
-.trouve:nth-child(3n + 3) { --barre: var(--vert); }
-.trouve__tete { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.trouve__titre { position: relative; display: grid; flex: 1; min-width: 0; padding-left: 18px; }
-.trouve__titre::before { content: ""; position: absolute; left: 0; top: 50%; width: 6px; height: 34px; translate: 0 -50%; border-radius: 3px; background: var(--barre); }
-.trouve__titre strong { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
-.trouve__titre small { font-size: 13px; color: var(--texte-2); }
-.trouve__titre:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.trouve__photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* Le dossier « Résultats de recherche » : la couverture, puis toutes les photos trouvées, événement par événement. */
+.dossier-trouve { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; padding: 16px; border-radius: 28px; background: #fff; box-shadow: 0 6px 16px #0d14330f; animation: visage-arriver .5s .1s var(--souple) backwards; }
+.dossier-trouve__album { flex: none; width: 128px; }
+.dossier-trouve__texte { display: grid; gap: 4px; min-width: 0; }
+.dossier-trouve h3 { font-size: 20px; letter-spacing: -.02em; }
+.dossier-trouve p { font-size: 14px; color: var(--texte-2); }
+.dossier-trouve__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.dossier-trouve__actions .bouton { min-height: 42px; font-size: 14px; padding-inline: 16px; }
+.resultats--choix .dossier-trouve [data-selectionner] { background: var(--nuit); color: #fff; }
+.selection--resultats { position: sticky; inset: 12px auto auto; height: auto; min-height: 60px; z-index: 6; justify-content: space-between; margin: 0 0 16px; place-self: auto; grid-area: auto; }
 
-.trouve__photo { position: relative; aspect-ratio: 98 / 104; border-radius: 16px; overflow: hidden; background: var(--fond, var(--creme-fonce)); }
-.trouve__photo img { width: 100%; height: 100%; object-fit: cover; opacity: 0; scale: 1.04; transition: opacity .4s, scale .6s var(--souple); }
-.trouve__photo.charge img { opacity: 1; scale: 1; }
-.trouve__photo a:hover img { scale: 1.05; }
-.trouve__plus { position: absolute; right: 8px; bottom: 8px; padding: 4px 10px; border-radius: 999px; background: #0000008c; color: #fff; font-size: 13px; font-weight: 700; }
+.resultats__groupes { display: grid; gap: 18px; }
+.groupe { animation: visage-arriver .5s calc(var(--rang, 0) * 80ms + 160ms) var(--souple) backwards; }
+.groupe__titre { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; font-size: 16px; }
+.groupe__titre a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.groupe__titre a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.groupe__titre small { flex: none; font-size: 13px; font-weight: 500; color: var(--texte-2); }
+
+.resultats__grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.trouvee { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--fond, var(--creme-fonce)); animation: visage-arriver .45s calc(var(--i, 0) * 25ms + 200ms) var(--souple) backwards; }
+.trouvee a { display: block; height: 100%; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.trouvee img { width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: blur(10px); scale: 1.06; transition: opacity .4s, filter .5s ease-out, scale .6s var(--souple); }
+.trouvee.charge img { opacity: 1; filter: none; scale: 1; }
+.trouvee a:hover img { scale: 1.05; }
+.trouvee::after { content: ""; position: absolute; inset: 0; border: 0 solid var(--orange); border-radius: inherit; pointer-events: none; transition: border-width .15s; }
+.trouvee--choisie::after { border-width: 4px; }
+.trouvee .coche { width: 44px; height: 44px; right: -2px; top: -2px; }
+.trouvee .coche::before { width: 24px; height: 24px; }
+:is(.trouvee:hover, .resultats--choix .trouvee) .coche, .trouvee .coche:focus-visible { opacity: 1; }
 
 .resultats__possibles { margin-top: 14px; }
 .resultats__possibles h3 { font-size: 18px; }
 .resultats__possibles p { margin: 4px 0 14px; font-size: 14px; color: var(--texte-2); }
-.resultats__grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .resultats__pied { margin-top: 28px; text-align: center; font-size: 14px; }
 
 /* ---------- Cartes d'erreur et de fin ---------- */
@@ -179,7 +237,8 @@
 @media (min-width: 721px) {
     .visage { --ovale-l: 280px; --ovale-h: 360px; padding-top: 14px; }
     .visage__selfie { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 560px); justify-content: space-between; align-items: center; gap: 48px; }
-    .camera { order: 0; aspect-ratio: 620 / 700; max-height: calc(100dvh - 180px); border-radius: 40px; }
+    .scan { order: 0; aspect-ratio: 620 / 700; max-height: calc(100dvh - 180px); border-radius: 40px; }
+    .scan__declencheur { width: 92px; height: 92px; }
     .visage__texte { display: grid; justify-items: start; gap: 18px; }
     .visage__texte > * { order: 0; }
     .visage__surtitre { display: block; }
@@ -188,7 +247,6 @@
     .visage__chapo span { display: inline; }
     .visage__libelle { margin: 6px 0 -8px; }
     .visage__actions { justify-items: start; grid-auto-flow: column; align-items: center; gap: 24px; margin-top: 6px; }
-    .visage__declencheur { width: auto; padding-inline: 30px; }
     .visage__importer-texte { display: none; }
     .visage__importer-texte--large { display: inline; }
     .visage__cadenas { display: none; }
@@ -201,8 +259,10 @@
     .visage__issue { max-width: 1000px; }
     .resultats__titre { font-size: 44px; }
     .resultats__selfie { width: 72px; height: 72px; }
-    .resultats__evenements { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-    .resultats__grille { grid-template-columns: repeat(6, 1fr); }
+    .dossier-trouve { gap: 28px; padding: 20px 24px; }
+    .dossier-trouve__album { width: 170px; }
+    .dossier-trouve h3 { font-size: 24px; }
+    .resultats__grille { grid-template-columns: repeat(6, 1fr); gap: 10px; }
     .cas { padding: 28px; }
 }
 

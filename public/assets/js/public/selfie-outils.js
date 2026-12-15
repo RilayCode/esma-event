@@ -88,3 +88,71 @@ export function texteRetrait(photos) {
     if (!photos) return `On n’a trouvé ton visage sur aucune photo publiée. ${futur}`;
     return `Ton visage n’est plus reconnu sur ${pluriel(photos, 'photo')}. ${futur}`;
 }
+
+/* ---------- Le scanner : consignes en direct (js/public/scan.js) ---------- */
+
+/** Comment une image de `vl` × `vh` remplit une boîte `l` × `h` (object-fit: cover) : échelle et décalage. */
+export function couvrir(vl, vh, l, h) {
+    const echelle = Math.max(l / vl, h / vh);
+    return { echelle, dx: (l - vl * echelle) / 2, dy: (h - vh * echelle) / 2 };
+}
+
+/** Ramène un angle (degrés) entre -90 et 90 : un visage vu de face peut sortir à 0 ou à 180 selon le repère. */
+const replier = (a) => (a > 90 ? a - 180 : a < -90 ? a + 180 : a);
+
+/**
+ * Les angles de la tête (degrés) depuis la matrice 4 × 4 de MediaPipe (16 nombres, colonne par colonne) :
+ * lacet (gauche-droite), tangage (haut-bas), roulis (tête penchée). 0, 0, 0 : face à l'écran.
+ */
+export function angles(matrice) {
+    const r = (ligne, colonne) => matrice[colonne * 4 + ligne];
+    const deg = 180 / Math.PI;
+    return {
+        lacet: replier(Math.atan2(-r(2, 0), Math.hypot(r(2, 1), r(2, 2))) * deg),
+        tangage: replier(Math.atan2(r(2, 1), r(2, 2)) * deg),
+        roulis: replier(Math.atan2(r(1, 0), r(0, 0)) * deg),
+    };
+}
+
+/** La boîte d'un visage (x, y, l, h entre 0 et 1, dans l'écran) depuis ses points déjà placés à l'écran. */
+export function boite(points) {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const { x, y } of points) {
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    return { x: x0, y: y0, l: x1 - x0, h: y1 - y0 };
+}
+
+export const LIMITES = { decalage: 0.14, hautCentre: 0.46, decalageVertical: 0.17, petit: 0.3, grand: 0.78, angle: 15 };
+
+/**
+ * Le verdict du scanner pour une image : les deux pastilles (position, regard), et la phrase de la bulle.
+ * `visage` : boîte à l'écran (0 à 1) ou null ; `tete` : angles ou null ; `nombre` : visages vus ; `lumiere` : 0 à 255.
+ */
+export function evaluer({ visage, tete, nombre, lumiere }) {
+    if (!nombre || !visage) return { position: false, regard: false, code: 'absent', texte: 'Place ton visage dans le cadre' };
+    if (nombre > 1) return { position: false, regard: false, code: 'plusieurs', texte: 'Une seule personne dans le cadre' };
+    const cx = visage.x + visage.l / 2;
+    const cy = visage.y + visage.h / 2;
+    let position = { code: 'pret' };
+    if (visage.l < LIMITES.petit) position = { code: 'loin', texte: 'Approche-toi un peu' };
+    else if (visage.l > LIMITES.grand) position = { code: 'pres', texte: 'Recule un peu' };
+    else if (Math.abs(cx - 0.5) > LIMITES.decalage || Math.abs(cy - LIMITES.hautCentre) > LIMITES.decalageVertical) position = { code: 'decentre', texte: 'Centre ton visage dans le cadre' };
+    let regard = { code: 'pret' };
+    if (tete && Math.abs(tete.roulis) > LIMITES.angle) regard = { code: 'penche', texte: 'Redresse un peu la tête' };
+    else if (tete && Math.max(Math.abs(tete.lacet), Math.abs(tete.tangage)) > LIMITES.angle) regard = { code: 'tourne', texte: 'Regarde droit vers l’écran' };
+    const bon = { position: position.code === 'pret', regard: regard.code === 'pret' };
+    if (!bon.position) return { ...bon, code: position.code, texte: position.texte };
+    if (!bon.regard) return { ...bon, code: regard.code, texte: regard.texte };
+    if (lumiere !== undefined && lumiere < SEUIL_SOMBRE) return { ...bon, code: 'sombre', texte: 'Trop sombre : rapproche-toi d’une lumière' };
+    return { ...bon, code: 'pret', texte: 'Parfait ! Appuie sur le bouton' };
+}
+
+/** Le cadre de visée autour d'un visage : un peu plus large que lui, plus haut pour garder front et menton. */
+export function visee(visage) {
+    if (!visage) return { x: 0.19, y: 0.16, l: 0.62, h: 0.6 };
+    const l = visage.l * 1.45;
+    const h = visage.h * 1.4;
+    return { x: visage.x + visage.l / 2 - l / 2, y: visage.y + visage.h / 2 - h / 2, l, h };
+}
