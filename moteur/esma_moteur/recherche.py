@@ -53,7 +53,7 @@ def visage_du_selfie(analyseur: Analyseur, image: np.ndarray) -> np.ndarray:
     lignes.sort(key=lambda ligne: ligne[2] * ligne[3], reverse=True)
     if len(lignes) > 1 and lignes[1][2] >= 0.5 * lignes[0][2]:
         raise ErreurSelfie("plusieurs_visages")
-    return analyseur.empreinte_alignee([analyseur.aligner(image, lignes[0])])[0]
+    return analyseur.empreintes(image, [lignes[0]])[0]
 
 
 def empreinte_selfie(analyseur: Analyseur, images: list[np.ndarray]) -> np.ndarray:

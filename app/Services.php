@@ -9,11 +9,14 @@ use EsmaPhotos\Depots\EtablissementDepot;
 use EsmaPhotos\Depots\EvenementDepot;
 use EsmaPhotos\Depots\PhotoDepot;
 use EsmaPhotos\Depots\TacheDepot;
+use EsmaPhotos\Depots\VisageDepot;
 use EsmaPhotos\Envoi\ServiceEnvoi;
 use EsmaPhotos\Galerie\GestionPhotos;
 use EsmaPhotos\Http\ErreurHttp;
 use EsmaPhotos\Stockage\Stockage;
 use EsmaPhotos\Stockage\StockageLocal;
+use EsmaPhotos\Visages\MoteurVisages;
+use EsmaPhotos\Visages\MoteurVisagesHttp;
 use PDO;
 
 /** Assemble une seule fois les objets partagés par les contrôleurs. */
@@ -30,9 +33,11 @@ final class Services
     public readonly GestionPhotos $gestionPhotos;
     public readonly ServiceEnvoi $envoi;
     public readonly Vue $vue;
+    public readonly VisageDepot $visages;
+    public readonly MoteurVisages $moteurVisages;
 
     /** @param array{stockage:string, medias:string} $chemins */
-    public function __construct(PDO $pdo, array $chemins, string $base)
+    public function __construct(PDO $pdo, array $chemins, string $base, ?MoteurVisages $moteurVisages = null)
     {
         $this->auth = new Auth($pdo);
         $this->admins = new AdminDepot($pdo);
@@ -45,6 +50,8 @@ final class Services
         $this->gestionPhotos = new GestionPhotos($this->photos, $this->stockage, $chemins['medias']);
         $this->envoi = new ServiceEnvoi($pdo, $this->photos, $this->taches, $this->stockage, $chemins['stockage'] . '/temp');
         $this->vue = new Vue($base);
+        $this->visages = new VisageDepot($pdo);
+        $this->moteurVisages = $moteurVisages ?? new MoteurVisagesHttp();
     }
 
     public function evenement(string $id): array

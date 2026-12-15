@@ -9,10 +9,12 @@ use EsmaPhotos\Controleurs\EvenementsControleur;
 use EsmaPhotos\Controleurs\GalerieControleur;
 use EsmaPhotos\Controleurs\PhotosControleur;
 use EsmaPhotos\Controleurs\ReglagesControleur;
+use EsmaPhotos\Controleurs\VisagesControleur;
 use EsmaPhotos\Http\ErreurHttp;
 use EsmaPhotos\Http\Reponse;
 use EsmaPhotos\Http\Requete;
 use EsmaPhotos\Http\Routeur;
+use EsmaPhotos\Visages\MoteurVisages;
 use PDO;
 
 final class Application
@@ -21,9 +23,9 @@ final class Application
     private readonly Routeur $routeur;
 
     /** @param array{stockage:string, medias:string} $chemins */
-    public function __construct(PDO $pdo, array $chemins, string $base)
+    public function __construct(PDO $pdo, array $chemins, string $base, ?MoteurVisages $moteurVisages = null)
     {
-        $this->services = new Services($pdo, $chemins, $base);
+        $this->services = new Services($pdo, $chemins, $base, $moteurVisages);
         $this->routeur = $this->routes();
     }
 
@@ -46,6 +48,10 @@ final class Application
             if ($reserve && !$requete->estApi()) {
                 $this->services->vue->partager('admin', $this->services->auth->admin());
                 $this->services->vue->partager('nbDemandes', $this->services->demandes->compter()['a_traiter']);
+            }
+            if (!$reserve && !$requete->estApi()) {
+                // Les pages publiques savent si « Me retrouver » est ouvert (menu, vie privée, retrait).
+                $this->services->vue->partager('rechercheVisage', $this->services->visages->active());
             }
             return ($route['action'])($requete, $route['params']);
         } catch (ErreurHttp $e) {
@@ -79,6 +85,7 @@ final class Application
         $photos = new PhotosControleur($s);
         $demandes = new DemandesControleur($s);
         $reglages = new ReglagesControleur($s);
+        $visages = new VisagesControleur($s);
 
         $r = new Routeur();
         $r->ajouter('GET', '/', $galerie->accueil(...));
@@ -88,6 +95,10 @@ final class Application
         $r->ajouter('GET', '/photos/{uuid}/retrait', $galerie->formulaireRetrait(...));
         $r->ajouter('POST', '/photos/{uuid}/retrait', $galerie->demanderRetrait(...));
         $r->ajouter('GET', '/vie-privee', $galerie->viePrivee(...));
+        $r->ajouter('GET', '/me-retrouver', $visages->page(...));
+        $r->ajouter('GET', '/me-retrouver/ne-plus-apparaitre', $visages->pageRetrait(...));
+        $r->ajouter('POST', '/me-retrouver/api/recherche', $visages->rechercher(...));
+        $r->ajouter('POST', '/me-retrouver/api/ne-plus-apparaitre', $visages->retirer(...));
 
         $r->ajouter('GET', '/admin/connexion', $connexion->formulaire(...));
         $r->ajouter('POST', '/admin/connexion', $connexion->connecter(...));
@@ -120,6 +131,7 @@ final class Application
         $r->ajouter('POST', '/admin/reglages/mot-de-passe', $reglages->changerMotDePasse(...));
         $r->ajouter('POST', '/admin/reglages/etablissements', $reglages->ajouterEtablissement(...));
         $r->ajouter('POST', '/admin/reglages/etablissements/{id}', $reglages->modifierEtablissement(...));
+        $r->ajouter('POST', '/admin/reglages/recherche-visage', $visages->basculer(...));
         return $r;
     }
 }

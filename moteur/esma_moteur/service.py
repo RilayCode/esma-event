@@ -4,7 +4,7 @@ Il garde les modèles et les empreintes en mémoire. Les images reçues ne sont 
 elles sont décodées en mémoire, comparées, puis oubliées à la fin de la requête.
 
   POST /rechercher  {"images": [base64…]}   → {"sures": [...], "possibles": [...], "bloque": false}
-  POST /retirer     {"images": [base64…]}   → {"visages": [ids], "empreintes": {"auraface": base64, ...}}
+  POST /retirer     {"images": [base64…]}   → {"visages": [ids], "empreintes": {"fusion": base64, "auraface": ..., "sface": ...}}
   GET  /etat                                  → {"modele": ..., "visages": n, ...}
 Erreur de selfie : 422 {"erreur": "aucun_visage" | "plusieurs_visages" | "images_differentes" | "image_illisible"}
 """
@@ -18,7 +18,9 @@ from pathlib import Path
 
 from . import base, visages_base
 from .recherche import IMAGES_MAX, SEUILS, ErreurSelfie, chercher, empreinte_selfie, visages_a_retirer
-from .visages import FICHIERS, MODELE_PAR_DEFAUT, MODELES, Analyseur, ImageIllisible, Index, empreinte_en_octets, lire_octets
+from .visages import (
+    MODELE_PAR_DEFAUT, MODELES, Analyseur, ImageIllisible, Index, declinaisons, empreinte_en_octets, lire_octets,
+)
 
 OCTETS_MAX_REQUETE = 12 * 1024 * 1024
 journal = logging.getLogger("esma.recherche")
@@ -27,17 +29,12 @@ journal = logging.getLogger("esma.recherche")
 class Moteur:
     """La logique du service, sans HTTP : c'est elle que les tests appellent."""
 
-    def __init__(self, config: dict, dossier_modeles: Path = MODELES):
+    def __init__(self, config: dict, dossier_modeles: Path = MODELES, analyseur: Analyseur | None = None, cnx=None):
+        """`analyseur` et `cnx` se remplacent dans les tests."""
         self.config = config
-        self.modele = config.get("visage", {}).get("modele") or MODELE_PAR_DEFAUT
-        self.principal = Analyseur(dossier_modeles, self.modele)
-        # Pour « Ne plus apparaître », l'empreinte de blocage est calculée avec chaque modèle présent :
-        # si l'école change un jour de modèle, la personne reste exclue (on ne garde pas son selfie pour recalculer).
-        self.analyseurs = {self.modele: self.principal}
-        for autre in FICHIERS:
-            if autre != self.modele and (dossier_modeles / FICHIERS[autre]).is_file():
-                self.analyseurs[autre] = Analyseur(dossier_modeles, autre)
-        self._cnx = None
+        self.modele = analyseur.modele if analyseur else config.get("visage", {}).get("modele") or MODELE_PAR_DEFAUT
+        self.principal = analyseur or Analyseur(dossier_modeles, self.modele)
+        self._cnx = cnx
         self._caches: dict[str, tuple] = {}
         self._verrou = threading.Lock()
 
@@ -83,7 +80,9 @@ class Moteur:
     def retirer(self, donnees: dict) -> dict:
         with self._verrou:
             images = self._images(donnees)
-            empreintes = {nom: empreinte_selfie(a, images) for nom, a in self.analyseurs.items()}
+            # Le selfie n'est pas gardé : on enregistre l'empreinte de chaque réseau que contient le modèle,
+            # pour que la personne reste exclue si l'école passe un jour de la fusion à un seul réseau.
+            empreintes = declinaisons(self.modele, empreinte_selfie(self.principal, images))
             ids = visages_a_retirer(self._index("visages"), empreintes[self.modele], SEUILS[self.modele])
             return {
                 "visages": ids,
@@ -92,7 +91,7 @@ class Moteur:
 
     def etat(self) -> dict:
         with self._verrou:
-            return {"modele": self.modele, "modeles": sorted(self.analyseurs), "visages": len(self._index("visages"))}
+            return {"modele": self.modele, "visages": len(self._index("visages"))}
 
 
 def gestionnaire(moteur: Moteur) -> type[BaseHTTPRequestHandler]:

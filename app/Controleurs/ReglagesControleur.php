@@ -25,6 +25,7 @@ final class ReglagesControleur
             'message' => $message,
             'admins' => $this->s->admins->lister(),
             'etablissements' => $this->s->etablissements->lister(),
+            'rechercheVisage' => $this->s->visages->etat() + ['service' => $this->s->moteurVisages->etat()],
         ]);
     }
 

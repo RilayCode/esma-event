@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS visages (
     h FLOAT NOT NULL,
     score FLOAT NOT NULL,
     modele VARCHAR(30) CHARACTER SET ascii NOT NULL,
-    empreinte VARBINARY(2048) NOT NULL,
+    empreinte VARBINARY(4096) NOT NULL,
     cree_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY par_photo (photo_id),
     KEY par_modele (modele, id),
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS visages (
 CREATE TABLE IF NOT EXISTS visages_bloques (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     modele VARCHAR(30) CHARACTER SET ascii NOT NULL,
-    empreinte VARBINARY(2048) NOT NULL,
+    empreinte VARBINARY(4096) NOT NULL,
     cree_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

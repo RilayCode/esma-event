@@ -7,6 +7,7 @@ use EsmaPhotos\Controleurs\ConnexionControleur;
 use EsmaPhotos\Db;
 use EsmaPhotos\Http\Reponse;
 use EsmaPhotos\Http\Requete;
+use EsmaPhotos\Visages\MoteurVisagesHttp;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -23,8 +24,8 @@ $requete = Requete::depuisGlobales($base);
 try {
     $config = Config::charger(__DIR__ . '/../config/esma-photos.ini');
 
-    // Les visiteurs de la galerie n'ont aucun cookie : la session ne sert qu'à l'admin et aux demandes de retrait.
-    if (str_starts_with($requete->chemin, '/admin') || str_ends_with($requete->chemin, '/retrait')) {
+    // Les visiteurs de la galerie n'ont aucun cookie : la session ne sert qu'à l'admin, aux demandes de retrait et à « Me retrouver ».
+    if (str_starts_with($requete->chemin, '/admin') || str_ends_with($requete->chemin, '/retrait') || str_starts_with($requete->chemin, '/me-retrouver')) {
         $sessions = $config['chemins']['stockage'] . '/sessions';
         is_dir($sessions) || mkdir($sessions, 0770, true);
         session_save_path($sessions);
@@ -43,7 +44,8 @@ try {
         ]);
     }
 
-    $application = new Application(Db::connexion($config), $config['chemins'], $base);
+    $moteurVisages = new MoteurVisagesHttp($config['visage']['adresse'] ?? 'http://127.0.0.1:8765');
+    $application = new Application(Db::connexion($config), $config['chemins'], $base, $moteurVisages);
     $reponse = $application->traiter($requete);
 } catch (Throwable $e) {
     error_log('ESMA Photos : ' . $e);

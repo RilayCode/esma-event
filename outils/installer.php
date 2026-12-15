@@ -24,6 +24,9 @@ $serveur = Db::connexion(['base' => ['nom' => ''] + $config['base']]);
 $serveur->exec("CREATE DATABASE IF NOT EXISTS `$nomBase` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 $pdo = Db::connexion($config);
 Db::appliquerSchema($pdo, __DIR__ . '/../base/schema.sql');
+foreach (glob(__DIR__ . '/../base/migrations/*.sql') ?: [] as $migration) {
+    Db::appliquerSchema($pdo, $migration);
+}
 echo "Base « $nomBase » prête.\n";
 
 if ((int) $pdo->query('SELECT COUNT(*) FROM etablissements')->fetchColumn() === 0) {

@@ -1,12 +1,7 @@
 <header class="entete"><h1>Réglages</h1></header>
 <?php if ($message !== null): ?><p class="alerte<?= $message['ok'] ? ' alerte--ok' : '' ?>" role="status"><?= $v->e($message['texte']) ?></p><?php endif ?>
 <div class="reglages">
-    <section class="carte carte--ciel">
-        <p class="surtitre">Tout le site</p>
-        <h2 class="grand">Recherche par visage</h2>
-        <p><span class="etiquette">Bientôt disponible</span></p>
-        <p>Les étudiants pourront retrouver leurs photos avec un selfie. En attendant, le bouton « Me retrouver » n’apparaît pas. La galerie reste accessible.</p>
-    </section>
+    <?= $v->partiel('admin/recherche-visage', ['rechercheVisage' => $rechercheVisage]) ?>
 
     <section class="carte">
         <h2 class="grand">Comptes admin <small><?= $v->pluriel(count($admins), 'compte') ?></small></h2>
