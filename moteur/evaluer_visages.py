@@ -9,7 +9,11 @@ Pour chaque personne, la première image joue le selfie ; les autres jouent les 
 On compare chaque « selfie » aux photos de la même personne (paires vraies) et à celles des autres (paires fausses).
 
 Résultat : pour chaque modèle, la part des vraies paires reconnues quand on n'accepte qu'une fausse paire sur 1 000
-ou sur 10 000, et le seuil correspondant.
+ou sur 10 000, et le seuil correspondant ; puis, aux seuils réglés dans recherche.py, ce que donne la recherche
+avec et sans expansion de requête.
+
+Les empreintes sont calculées une fois avec la fusion : elle contient celles d'AuraFace et de SFace, si bien que
+les trois modèles sont comparés sur exactement les mêmes visages. `--cache` les garde pour les mesures suivantes.
 """
 import argparse
 import io
@@ -21,6 +25,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from esma_moteur import visages as V  # noqa: E402
+from esma_moteur.recherche import SEUILS, scores_elargis  # noqa: E402
 
 # Personnalités noires présentes dans LFW : les modèles de visage sont souvent moins bons sur les peaux foncées,
 # et c'est le public d'ESMA. On mesure donc ce groupe à part.
@@ -120,11 +125,14 @@ def empreintes(analyseur: V.Analyseur, personnes: dict, hasard_seed: int) -> dic
     return resultat
 
 
+def galerie(emp: dict, noms: list[str]):
+    lignes = [(n, e) for n in noms for e in emp[n][1:] if e is not None]
+    return np.array([n for n, _ in lignes]), np.vstack([e for _, e in lignes])
+
+
 def mesurer(emp: dict, noms: list[str]) -> dict:
+    proprietaires, matrice = galerie(emp, noms)
     vraies, fausses = [], []
-    galerie = [(n, e) for n in noms for e in emp[n][1:] if e is not None]
-    matrice = np.vstack([e for _, e in galerie])
-    proprietaires = np.array([n for n, _ in galerie])
     for nom in noms:
         selfie = emp[nom][0]
         if selfie is None:
@@ -142,6 +150,32 @@ def mesurer(emp: dict, noms: list[str]) -> dict:
     return mesures
 
 
+def mesurer_recherche(emp: dict, noms: list[str], seuils) -> dict:
+    """La recherche telle que le service la fait, aux seuils de recherche.py : sûres, possibles, et l'effet de l'expansion."""
+    proprietaires, matrice = galerie(emp, noms)
+    index = V.Index(range(len(matrice)), range(len(matrice)), list(matrice))
+    mesures = {}
+    for expansion in (False, True):
+        sures_v = sures_f = possibles_v = possibles_f = vraies = fausses = 0
+        for nom in noms:
+            if emp[nom][0] is None:
+                continue
+            scores = scores_elargis(index, emp[nom][0], seuils, expansion)
+            a_lui = proprietaires == nom
+            vraies += a_lui.sum()
+            fausses += (~a_lui).sum()
+            sures_v += (scores[a_lui] >= seuils.sur).sum()
+            sures_f += (scores[~a_lui] >= seuils.sur).sum()
+            possibles_v += ((scores[a_lui] >= seuils.possible) & (scores[a_lui] < seuils.sur)).sum()
+            possibles_f += ((scores[~a_lui] >= seuils.possible) & (scores[~a_lui] < seuils.sur)).sum()
+        cle = "avec expansion" if expansion else "sans expansion"
+        mesures[cle] = (
+            f"sûres : {sures_v / vraies:.1%} des siennes, {sures_f / fausses:.4%} d'autres ; "
+            f"+ possibles : {possibles_v / vraies:.1%} des siennes, {possibles_f / fausses:.4%} d'autres"
+        )
+    return mesures
+
+
 def main() -> None:
     arguments = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     source = arguments.add_mutually_exclusive_group(required=True)
@@ -149,22 +183,37 @@ def main() -> None:
     source.add_argument("--dossier")
     arguments.add_argument("--personnes", type=int, default=400)
     arguments.add_argument("--images", type=int, default=6)
-    arguments.add_argument("--modeles", default="auraface,sface")
+    arguments.add_argument("--modeles", default="auraface,sface,fusion")
     arguments.add_argument("--graine", type=int, default=7)
+    arguments.add_argument("--cache", help="fichier .npz où garder les empreintes calculées")
     choix = arguments.parse_args()
 
     hasard = random.Random(choix.graine)
     personnes = charger_lfw(choix.lfw, choix.personnes, choix.images, hasard) if choix.lfw else charger_dossier(choix.dossier, choix.images)
     afro = [n for n in personnes if n in AFRO]
     print(f"{len(personnes)} personnes, {sum(map(len, personnes.values()))} images ; groupe peaux foncées : {len(afro)} personnes")
+
+    if choix.cache and Path(choix.cache).is_file():
+        stock = np.load(choix.cache, allow_pickle=True)
+        fusion = stock["empreintes"].item()
+    else:
+        fusion = empreintes(V.Analyseur(modele="fusion"), personnes, choix.graine)
+        if choix.cache:
+            np.savez(choix.cache, empreintes=np.array(fusion, dtype=object))
+
     for modele in choix.modeles.split(","):
-        emp = empreintes(V.Analyseur(modele=modele), personnes, choix.graine)
+        emp = {n: [None if e is None else V.declinaisons("fusion", e)[modele] for e in liste] for n, liste in fusion.items()}
         print(f"\n== {modele}")
         for groupe, noms in (("tout le monde", list(personnes)), ("peaux foncées", afro)):
             if len(noms) >= 2:
                 print(f"  {groupe} :")
                 for cle, valeur in mesurer(emp, noms).items():
                     print(f"    {cle} : {valeur}")
+                if modele in SEUILS:
+                    s = SEUILS[modele]
+                    print(f"    recherche (sûres ≥ {s.sur}, possibles ≥ {s.possible}, expansion ≥ {s.expansion}) :")
+                    for cle, valeur in mesurer_recherche(emp, noms, s).items():
+                        print(f"      {cle} : {valeur}")
 
 
 if __name__ == "__main__":

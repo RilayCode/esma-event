@@ -31,6 +31,7 @@ class Seuils:
 SEUILS = {
     "auraface": Seuils(sur=0.40, possible=0.30, expansion=0.50, blocage=0.30),
     "sface": Seuils(sur=0.45, possible=0.36, expansion=0.55, blocage=0.36),
+    "fusion": Seuils(sur=0.42, possible=0.33, expansion=0.52, blocage=0.33),
 }
 PHOTOS_EXPANSION = 5
 POIDS_SELFIE = 2

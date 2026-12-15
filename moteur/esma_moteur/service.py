@@ -16,6 +16,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+import pymysql
+
 from . import base, visages_base
 from .recherche import IMAGES_MAX, SEUILS, ErreurSelfie, chercher, empreinte_selfie, visages_a_retirer
 from .visages import (
@@ -39,10 +41,15 @@ class Moteur:
         self._verrou = threading.Lock()
 
     def _connexion(self):
-        if self._cnx is None:
-            self._cnx = base.connexion(self.config)
-        else:
-            self._cnx.ping(reconnect=True)
+        """Le service tourne des semaines : MariaDB peut avoir fermé la connexion entre deux recherches."""
+        if self._cnx is not None:
+            try:
+                with self._cnx.cursor() as c:
+                    c.execute("SELECT 1")
+                return self._cnx
+            except pymysql.err.Error:
+                self._cnx = None
+        self._cnx = base.connexion(self.config)
         return self._cnx
 
     def _index(self, table: str) -> Index:
