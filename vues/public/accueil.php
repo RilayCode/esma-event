@@ -2,6 +2,7 @@
 $lien = static fn (array $choix): string => $v->url('/') . (($q = http_build_query(array_filter($choix + ['ecole' => $ecole, 'annee' => $annee]))) !== '' ? "?$q" : '');
 ?>
 <div class="accueil">
+    <a class="retrouver" href="<?= $v->url('/me-retrouver') ?>"><span><?= $v->icone('admin/recherche') ?></span>Me retrouver</a>
     <div class="accueil__tete">
         <div>
             <p class="surtitre surtitre--orange">ESMA Photos · <?= date('Y') ?></p>
@@ -41,10 +42,7 @@ $lien = static fn (array $choix): string => $v->url('/') . (($q = http_build_que
         <div class="message message--court"><h2>Les premières photos arrivent bientôt</h2><p>Reviens après le prochain événement de ton école.</p></div>
     <?php endif ?>
 
-    <div class="accueil__pied">
-        <?php if ($nbCaches > 0): ?>
-            <a class="bouton bouton--contour" href="<?= $v->e($lien(['tout' => '1'])) ?>"><?= $nbCaches > 1 ? "Voir les $nbCaches autres événements" : 'Voir l’autre événement' ?></a>
-        <?php endif ?>
-        <img class="etudiants" src="<?= $v->asset('img/public/etudiants.webp') ?>" width="1120" height="818" alt="" loading="lazy">
-    </div>
+    <?php if ($nbCaches > 0): ?>
+        <p class="accueil__pied"><a class="bouton bouton--contour" href="<?= $v->e($lien(['tout' => '1'])) ?>"><?= $nbCaches > 1 ? "Voir les $nbCaches autres événements" : 'Voir l’autre événement' ?></a></p>
+    <?php endif ?>
 </div>

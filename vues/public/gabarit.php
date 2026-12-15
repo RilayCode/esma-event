@@ -16,17 +16,36 @@
 </head>
 <?php
 $rubrique ??= null;
-$onglets = ['evenements' => ['/', 'Événements', 'evenements'], 'vie-privee' => ['/vie-privee', 'Vie privée', 'vie-privee']];
+// Adresse, nom, icône, et où le lien se montre : partout, seulement sur téléphone ou seulement sur ordinateur.
+$onglets = [
+    'evenements' => ['/', 'Événements', 'public/evenements', ''],
+    'me-retrouver' => ['/me-retrouver', 'Me retrouver', 'admin/recherche', 'mobile'],
+    'mes-photos' => ['/mes-photos', 'Mes photos', 'public/dossiers', ''],
+    'nouveautes' => ['/nouveautes', 'Nouveautés', 'admin/notifications', 'mobile'],
+    'vie-privee' => ['/vie-privee', 'Vie privée', 'public/vie-privee', 'ordinateur'],
+];
 ?>
-<body>
+<body data-derniere="<?= (int) ($derniere ?? 0) ?>">
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <header class="entete">
     <a class="logo" href="<?= $v->url('/') ?>" aria-label="ESMA Photos, accueil"><img src="<?= $v->asset('img/icone-esma.svg') ?>" width="30" height="30" alt=""> ESMA <span>Photos</span></a>
     <nav class="onglets" aria-label="Menu principal">
-        <?php foreach ($onglets as $cle => [$chemin, $nom, $icone]): ?>
-            <a href="<?= $v->url($chemin) ?>"<?= $rubrique === $cle ? ' aria-current="page"' : '' ?>><?= $v->icone("public/$icone") ?><span><?= $nom ?></span></a>
+        <?php foreach ($onglets as $cle => [$chemin, $nom, $icone, $ou]): ?>
+            <a class="onglet <?= $ou !== '' ? "onglet--$ou" : '' ?>" href="<?= $v->url($chemin) ?>"<?= $rubrique === $cle ? ' aria-current="page"' : '' ?>><?= $v->icone($icone) ?><span><?= $nom ?></span><?php if ($cle === 'nouveautes'): ?><i class="point" data-point hidden></i><?php endif ?></a>
         <?php endforeach ?>
     </nav>
+    <div class="entete__droite">
+        <a class="bouton entete__retrouver" href="<?= $v->url('/me-retrouver') ?>"<?= $rubrique === 'me-retrouver' ? ' aria-current="page"' : '' ?>><?= $v->icone('admin/recherche') ?>Me retrouver</a>
+        <details class="menu moi">
+            <summary aria-label="Mon espace"><?= $v->icone('public/moi') ?><i class="point" data-point hidden></i></summary>
+            <div class="menu__liste">
+                <a href="<?= $v->url('/mes-photos') ?>"><?= $v->icone('public/dossiers') ?>Mes photos</a>
+                <a href="<?= $v->url('/nouveautes') ?>"><?= $v->icone('admin/notifications') ?>Nouveautés<i class="point" data-point hidden></i></a>
+                <a href="<?= $v->url('/vie-privee') ?>"><?= $v->icone('public/vie-privee') ?>Vie privée</a>
+                <a class="moi__equipe" href="<?= $v->url('/admin') ?>"><?= $v->icone('admin/reglages') ?>Espace de l’équipe</a>
+            </div>
+        </details>
+    </div>
 </header>
 <main id="contenu"><?= $contenu ?></main>
 </body>

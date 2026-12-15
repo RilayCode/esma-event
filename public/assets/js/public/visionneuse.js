@@ -4,7 +4,7 @@ const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const COURBE = 'cubic-bezier(.2, .8, .2, 1)';
 
 /** La photo en grand : flèches, balayage, vignettes, adresse partageable et bouton Retour du téléphone. */
-export function creerVisionneuse(boite, photos, adressePhotos) {
+export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee) {
     const trouver = (nom) => boite.querySelector(`[data-${nom}]`);
     const [scene, pile, bande, suivante] = ['scene', 'pile', 'bande', 'suivante'].map(trouver);
     const prechargees = new Map();
@@ -137,6 +137,28 @@ export function creerVisionneuse(boite, photos, adressePhotos) {
         else if (e.key === 'ArrowLeft') aller(-1);
         else return;
         e.preventDefault();
+    });
+
+    trouver('original').addEventListener('click', () => quandTelechargee(photos[rang]));
+
+    let minuterie;
+    const dire = (texte) => {
+        const mot = trouver('mot');
+        mot.textContent = texte;
+        mot.hidden = false;
+        clearTimeout(minuterie);
+        minuterie = setTimeout(() => { mot.hidden = true; }, 3500);
+    };
+    trouver('partager').addEventListener('click', async () => {
+        try {
+            if (navigator.share) await navigator.share({ title: document.title, url: location.href });
+            else {
+                await navigator.clipboard.writeText(location.href);
+                dire('Lien copié.');
+            }
+        } catch (erreur) {
+            if (erreur.name !== 'AbortError') dire('Copie l’adresse de cette page pour la partager.');
+        }
     });
 
     // Balayage : la photo suit le doigt, puis part ou revient.

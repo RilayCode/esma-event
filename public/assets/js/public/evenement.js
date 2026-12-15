@@ -1,3 +1,4 @@
+import { noter } from './memoire.js';
 import { disposerColonnes, poids } from './outils.js';
 import { creerVisionneuse } from './visionneuse.js';
 
@@ -19,7 +20,16 @@ function demarrer() {
     attendreLesImages(vignettes);
     disposer(photos.map((p) => p.ratio), vignettes);
     const choix = selection(vignettes, photos);
-    const visionneuse = creerVisionneuse(page.querySelector('.visionneuse'), photos, page.dataset.photos);
+    const visionneuse = creerVisionneuse(page.querySelector('.visionneuse'), photos, page.dataset.photos, (photo) =>
+        noter({ cle: photo.uuid, titre: page.dataset.titre, page: page.dataset.page, miniature: photo.miniature, poids: photo.poids }));
+    for (const formulaire of page.querySelectorAll('form.tout, .tout form')) {
+        formulaire.addEventListener('submit', (e) => {
+            const maximum = Number(page.dataset.maximum);
+            const lot = Number(e.submitter?.value || formulaire.elements.lot?.value || 1);
+            noterArchive(photos.slice((lot - 1) * maximum, lot * maximum));
+            annoncer('Le téléchargement de ton archive commence.');
+        });
+    }
 
     grille.addEventListener('click', (e) => {
         const li = e.target.closest('.vignette');
@@ -29,6 +39,12 @@ function demarrer() {
         if (choix.actif || e.target.closest('.coche')) choix.basculer(rang, e.shiftKey);
         else visionneuse.ouvrir(rang);
     });
+}
+
+/** L'archive s'ajoute à « Mes photos », dans cet appareil seulement. */
+function noterArchive(photos) {
+    const nombre = photos.length;
+    noter({ cle: `${page.dataset.page}-${nombre}-${photos[0]?.uuid}`, archive: true, titre: page.dataset.titre, page: page.dataset.page, nombre, poids: photos.reduce((somme, p) => somme + p.poids, 0) });
 }
 
 /** Reflet animé sur les photos qui ne sont pas encore arrivées. */
@@ -111,7 +127,10 @@ function selection(vignettes, photos) {
     bouton.addEventListener('click', () => activer(!actif));
     page.querySelector('[data-annuler]').addEventListener('click', () => activer(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !page.querySelector('.visionneuse').open) activer(false); });
-    barre.addEventListener('submit', () => annoncer('Le téléchargement de ton archive commence.'));
+    barre.addEventListener('submit', () => {
+        noterArchive([...choisies].map((i) => photos[i]));
+        annoncer('Le téléchargement de ton archive commence.');
+    });
 
     return {
         get actif() { return actif; },

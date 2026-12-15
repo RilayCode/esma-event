@@ -4,7 +4,7 @@ $lots = (int) ceil($nb / $maximum);
 $zip = $v->url("/evenements/{$ev['slug']}/zip");
 $poidsTotal = array_sum(array_column($photos, 'poids'));
 ?>
-<article class="evenement" data-maximum="<?= $maximum ?>" data-photos="<?= $v->url('/photos/') ?>">
+<article class="evenement" data-maximum="<?= $maximum ?>" data-photos="<?= $v->url('/photos/') ?>" data-titre="<?= $v->e($ev['titre']) ?>" data-page="<?= $v->url('/evenements/' . $v->e($ev['slug'])) ?>">
     <div class="evenement__barre">
         <a class="retour" href="<?= $v->url('/') ?>"><?= $v->icone('public/chevron-bas') ?><span>Tous les événements</span></a>
     </div>
@@ -60,6 +60,7 @@ $poidsTotal = array_sum(array_column($photos, 'poids'));
             <p class="visionneuse__rang"><strong data-rang></strong><small><?= $v->e($ev['titre']) ?></small></p>
             <a class="lien-retrait" data-retrait><span>Ce n’est pas toi ou tu veux la retirer ?</span> <b>Retirer cette photo</b></a>
             <a class="bouton bouton--nuit visionneuse__telecharger" data-original download>↓ Télécharger l’original <small data-original-poids></small></a>
+            <button class="rond visionneuse__partager" type="button" data-partager aria-label="Partager cette photo"><?= $v->icone('public/partager') ?></button>
             <button class="rond visionneuse__croix" type="button" data-fermer aria-label="Fermer">✕</button>
         </div>
         <div class="visionneuse__scene" data-scene>
@@ -69,6 +70,7 @@ $poidsTotal = array_sum(array_column($photos, 'poids'));
         </div>
         <div class="bande" data-bande></div>
         <p class="visionneuse__aide">← → pour naviguer · Échap pour fermer</p>
+        <p class="annonce" role="status" data-mot hidden></p>
     </dialog>
     <?php endif ?>
     <p class="annonce" role="status" hidden></p>

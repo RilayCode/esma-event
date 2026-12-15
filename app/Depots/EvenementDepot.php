@@ -34,6 +34,23 @@ final class EvenementDepot
         return array_values(array_filter($this->lister("WHERE e.statut = 'publie'"), static fn (array $ev): bool => $ev['nb_traitees'] > 0));
     }
 
+    /** Les derniers événements mis en ligne, le plus récent d'abord. */
+    public function nouveautes(int $maximum): array
+    {
+        $evenements = $this->publies();
+        usort($evenements, static fn (array $a, array $b): int => [$b['publie_ts'], $b['id']] <=> [$a['publie_ts'], $a['id']]);
+        return array_slice($evenements, 0, $maximum);
+    }
+
+    /** Moment (en secondes) de la dernière mise en ligne, 0 s'il n'y en a pas. */
+    public function dernierePublication(): int
+    {
+        return (int) $this->pdo->query(
+            "SELECT UNIX_TIMESTAMP(MAX(publie_le)) FROM evenements e
+             WHERE statut = 'publie' AND EXISTS (SELECT 1 FROM photos p WHERE p.evenement_id = e.id AND p.statut = 'traitee')"
+        )->fetchColumn();
+    }
+
     public function trouverPublie(string $slug): ?array
     {
         return $this->lister("WHERE e.statut = 'publie' AND e.slug = ?", [$slug])[0] ?? null;
@@ -43,7 +60,7 @@ final class EvenementDepot
     public function lister(string $condition = '', array $parametres = []): array
     {
         $requete = $this->pdo->prepare(
-            "SELECT e.*, et.nom AS etablissement, et.slug AS etablissement_slug,
+            "SELECT e.*, et.nom AS etablissement, et.slug AS etablissement_slug, UNIX_TIMESTAMP(e.publie_le) AS publie_ts,
                     COUNT(p.id) AS nb_photos,
                     COUNT(IF(p.statut = 'en_attente', 1, NULL)) AS nb_en_attente,
                     COUNT(IF(p.statut = 'traitee', 1, NULL)) AS nb_traitees,
@@ -98,7 +115,9 @@ final class EvenementDepot
 
     public function changerStatut(int $id, string $statut): void
     {
-        $this->pdo->prepare('UPDATE evenements SET statut = ? WHERE id = ?')->execute([$statut, $id]);
+        // Repasser par le brouillon ne refait pas une nouveauté : la première date de publication reste.
+        $this->pdo->prepare("UPDATE evenements SET statut = ?, publie_le = IF(? = 'publie', COALESCE(publie_le, NOW()), publie_le) WHERE id = ?")
+            ->execute([$statut, $statut, $id]);
     }
 
     public function definirCouverture(int $id, int $photoId): void

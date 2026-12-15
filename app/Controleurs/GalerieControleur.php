@@ -16,6 +16,7 @@ final class GalerieControleur
     public const PHOTOS_PAR_ARCHIVE = 100;
     private const EVENEMENTS_PAR_PAGE = 8;
     private const DEMANDES_PAR_PHOTO = 3;
+    private const NOUVEAUTES = 12;
 
     public function __construct(private readonly Services $s)
     {
@@ -57,6 +58,28 @@ final class GalerieControleur
             'apercus' => $this->s->evenements->apercus([$ev['id']])[$ev['id']] ?? [],
             'maximum' => self::PHOTOS_PAR_ARCHIVE,
         ]);
+    }
+
+    public function nouveautes(): Reponse
+    {
+        $evenements = $this->s->evenements->nouveautes(self::NOUVEAUTES);
+        return $this->page('nouveautes', 'Nouveautés', [
+            'rubrique' => 'nouveautes',
+            'script' => 'nouveautes',
+            'evenements' => $evenements,
+            'apercus' => $this->s->evenements->apercus(array_column($evenements, 'id')),
+        ]);
+    }
+
+    /** La liste vient de la mémoire du navigateur : le serveur ne sait pas qui a téléchargé quoi. */
+    public function mesPhotos(): Reponse
+    {
+        return $this->page('mes-photos', 'Mes photos', ['rubrique' => 'mes-photos', 'script' => 'mes-photos']);
+    }
+
+    public function meRetrouver(): Reponse
+    {
+        return $this->page('me-retrouver', 'Me retrouver', ['rubrique' => 'me-retrouver']);
     }
 
     public function viePrivee(): Reponse
@@ -139,7 +162,7 @@ final class GalerieControleur
 
     private function page(string $vue, string $titre, array $donnees): Reponse
     {
-        return $this->s->vue->page('public/gabarit', "public/$vue", ['titre' => $titre] + $donnees);
+        return $this->s->vue->page('public/gabarit', "public/$vue", ['titre' => $titre, 'derniere' => $this->s->evenements->dernierePublication()] + $donnees);
     }
 
     private function publie(string $slug): array
