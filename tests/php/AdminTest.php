@@ -34,6 +34,12 @@ final class AdminTest extends CasAvecBase
         return $this->app->traiter(new Requete('POST', $chemin, [], $post, [], $json === null ? '' : json_encode($json), Csrf::jeton()));
     }
 
+    private function corps(Reponse $reponse): string
+    {
+        self::assertIsString($reponse->corps);
+        return $reponse->corps;
+    }
+
     private function evenement(): int
     {
         $reponse = $this->poster('/admin/evenements/nouveau', [
@@ -284,5 +290,67 @@ final class AdminTest extends CasAvecBase
         $this->poster("/admin/reglages/etablissements/{$this->etab}", ['supprimer' => '1']);
         self::assertSame([$this->etab], $this->pdo->query('SELECT id FROM etablissements')->fetchAll(\PDO::FETCH_COLUMN));
         self::assertSame(200, $this->obtenir('/admin/reglages')->statut);
+    }
+
+    public function test_supprimer_un_evenement_efface_ses_photos_ses_fichiers_et_rien_d_autre(): void
+    {
+        $ev = $this->evenement();
+        $autre = $this->evenement();
+        [$visible, $fichiers] = $this->photo($ev);
+        [$masquee] = $this->photo($ev);
+        [$voisine, $fichiersVoisins] = $this->photo($autre);
+        $this->poster("/admin/api/photos/$masquee/masquer");
+        $this->poster("/admin/api/evenements/$ev/couverture", ['photo_id' => (string) $visible]);
+        $this->pdo->exec("INSERT INTO demandes_retrait (photo_id) VALUES ($visible)");
+        $sha1 = str_repeat('a', 40);
+        $this->poster("/admin/api/evenements/$ev/envois/preparer", [], ['fichiers' => [['nom' => 'b.jpg', 'taille' => 10, 'sha1' => $sha1]]]);
+        $temp = "{$this->dossier}/stockage/temp/$ev-$sha1";
+        mkdir($temp, 0777, true);
+        file_put_contents("$temp/0", 'x');
+
+        $reponse = $this->poster("/admin/evenements/$ev/supprimer", ['titre' => "  gala de fin d'année "]);
+
+        self::assertSame([303, '/admin'], [$reponse->statut, $reponse->entetes['Location']]);
+        self::assertMatchesRegularExpression('/2\s+photos/u', $_SESSION['message']['texte']);
+        self::assertSame([$autre], $this->pdo->query('SELECT id FROM evenements')->fetchAll(\PDO::FETCH_COLUMN));
+        self::assertSame([$voisine], $this->pdo->query('SELECT id FROM photos')->fetchAll(\PDO::FETCH_COLUMN));
+        foreach (['demandes_retrait', 'envois'] as $table) {
+            self::assertSame(0, (int) $this->pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn(), $table);
+        }
+        foreach (["stockage/originaux/$ev", "stockage/masquees/$ev", "medias/$ev", "stockage/temp/$ev-$sha1"] as $dossier) {
+            self::assertDirectoryDoesNotExist("{$this->dossier}/$dossier");
+        }
+        foreach ($fichiersVoisins as $fichier) {
+            self::assertFileExists($fichier);
+        }
+        self::assertStringContainsString('supprimé', $this->corps($this->obtenir('/admin')));
+        self::assertArrayNotHasKey('message', $_SESSION);
+    }
+
+    public function test_un_mauvais_titre_ne_supprime_rien(): void
+    {
+        $ev = $this->evenement();
+        [, $fichiers] = $this->photo($ev);
+        foreach (['', 'Gala'] as $titre) {
+            $reponse = $this->poster("/admin/evenements/$ev/supprimer", ['titre' => $titre]);
+            self::assertSame([303, "/admin/evenements/$ev"], [$reponse->statut, $reponse->entetes['Location']]);
+            self::assertFalse($_SESSION['message']['ok']);
+        }
+        self::assertSame(1, (int) $this->pdo->query('SELECT COUNT(*) FROM evenements')->fetchColumn());
+        self::assertFileExists($fichiers[0]);
+        self::assertStringContainsString('rien n’a été supprimé', $this->corps($this->obtenir("/admin/evenements/$ev")));
+    }
+
+    public function test_la_page_de_l_evenement_propose_de_le_supprimer(): void
+    {
+        $ev = $this->evenement();
+        self::assertStringContainsString("/admin/evenements/$ev/supprimer", $this->corps($this->obtenir("/admin/evenements/$ev")));
+        self::assertSame(404, $this->poster('/admin/evenements/999/supprimer', ['titre' => 'x'])->statut);
+    }
+
+    public function test_l_envoi_propose_aussi_une_seule_photo(): void
+    {
+        $ev = $this->evenement();
+        self::assertStringContainsString('Choisir une ou plusieurs photos', $this->corps($this->obtenir("/admin/evenements/$ev/envoi")));
     }
 }

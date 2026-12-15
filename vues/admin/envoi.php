@@ -18,11 +18,11 @@
                     'details' => 'Dépose les photos ici',
                     'photosDossier' => array_map(static fn (array $p): string => $v->media($ev['id'], $p['uuid'], 'm'), $apercus),
                 ]) ?></div>
-                <h2>Glisse ton dossier de photos ici</h2>
+                <h2>Glisse un dossier ou des photos ici</h2>
                 <p class="discret petit">Seuls les JPEG et PNG sont gardés · les doublons sont repérés</p>
-                <p class="depot__choix"><span class="discret">ou</span>
+                <p class="depot__choix">
                     <label class="bouton">Choisir un dossier <img src="<?= $v->asset('img/connexion/chevron.svg') ?>" width="16" height="16" alt=""><input class="invisible" type="file" webkitdirectory multiple data-dossier></label>
-                    <label class="lien-discret">des photos<input class="invisible" type="file" accept="image/jpeg,image/png" multiple data-photos></label>
+                    <label class="bouton bouton--creme">Choisir une ou plusieurs photos<input class="invisible" type="file" accept="image/jpeg,image/png" multiple data-photos></label>
                 </p>
             </div>
         </section>
@@ -37,7 +37,7 @@
                 <button class="bouton bouton--creme" data-reessayer hidden>Réessayer les échecs</button>
             </div>
         </section>
-        <p class="note">Si la connexion coupe, l’envoi reprend là où il s’est arrêté. Garde l’onglet ouvert pendant l’envoi. Si tu fermes la page, redonne le même dossier : seul ce qui manque repart.</p>
+        <p class="note">Si la connexion coupe, l’envoi reprend là où il s’est arrêté. Garde l’onglet ouvert pendant l’envoi. Si tu fermes la page, redonne le même dossier ou les mêmes photos : seul ce qui manque repart.</p>
     </div>
     <div class="pile">
         <section class="carte fichiers">

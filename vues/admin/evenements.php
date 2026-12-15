@@ -7,6 +7,7 @@ $nbBrouillons = count($evenements) - $chiffres['publies'];
 $lienEnCours = count($enCours) === 1 ? "/admin/evenements/{$enCours[0]['id']}" : '/admin#dossiers';
 ?>
 <header class="entete"><h1>Événements</h1></header>
+<?php if ($message !== null): ?><p class="alerte<?= $message['ok'] ? ' alerte--ok' : '' ?>" role="status"><?= $v->e($message['texte']) ?></p><?php endif ?>
 
 <div class="tableau">
     <section class="tableau__bloc">

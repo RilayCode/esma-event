@@ -1,4 +1,5 @@
 import { annoncer, appeler, donnees, el } from './commun.js';
+import { memeTitre } from './titre.js';
 
 const { api, apiPhotos, connexion, etat: initial } = donnees('etat-initial');
 const RAPIDE = 1500;
@@ -132,6 +133,31 @@ $('publier').addEventListener('click', async () => {
         annoncer(publier ? 'C’est en ligne. Les étudiants voient l’événement.' : 'L’événement est repassé en brouillon.');
     }
 });
+
+// ——— Suppression de l'événement ———
+
+const fenetre = $('suppression');
+const formulaire = fenetre.querySelector('form');
+const champ = formulaire.elements.titre;
+const supprimer = formulaire.querySelector('.bouton--supprimer');
+const verifier = () => { supprimer.disabled = !memeTitre(champ.value, champ.dataset.titre); };
+
+$('ouvrir-suppression').addEventListener('click', () => {
+    const n = etat.photos.length;
+    $('nb-supprimees').textContent = `${n} photo${n > 1 ? 's' : ''}`;
+    formulaire.reset();
+    verifier();
+    fenetre.showModal();
+    champ.focus();
+});
+$('fermer-suppression').addEventListener('click', () => fenetre.close());
+fenetre.addEventListener('click', (e) => { if (e.target === fenetre) fenetre.close(); });
+champ.addEventListener('input', verifier);
+formulaire.addEventListener('submit', () => {
+    clearTimeout(minuterie);
+    setTimeout(() => { supprimer.disabled = true; supprimer.textContent = 'Suppression…'; });
+});
+window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
 // ——— Mise à jour en direct ———
 

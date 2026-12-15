@@ -6,6 +6,7 @@ namespace EsmaPhotos\Galerie;
 use EsmaPhotos\Depots\PhotoDepot;
 use EsmaPhotos\Http\ErreurHttp;
 use EsmaPhotos\Stockage\Stockage;
+use EsmaPhotos\Stockage\StockageLocal;
 
 /** Actions qui touchent à la fois la base et les fichiers d'une photo. */
 final class GestionPhotos
@@ -66,6 +67,15 @@ final class GestionPhotos
             is_file($public) && unlink($public);
             $this->stockage->supprimer(self::cleMasquee($photo, $version));
         }
+    }
+
+    /** Tous les fichiers d'un événement, une fois l'événement retiré de la base. */
+    public function supprimerFichiers(int $evenementId): void
+    {
+        // Les versions publiques d'abord : leur adresse directe doit cesser de répondre au plus vite.
+        (new StockageLocal($this->dossierMedias))->supprimerDossier((string) $evenementId);
+        $this->stockage->supprimerDossier("masquees/$evenementId");
+        $this->stockage->supprimerDossier("originaux/$evenementId");
     }
 
     /** @return resource|null miniature d'une photo, même masquée (réservé à l'admin) */

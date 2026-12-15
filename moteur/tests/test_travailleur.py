@@ -119,3 +119,21 @@ def test_tache_abandonnee_par_un_travailleur_arrete_est_reprise(cadre):
     cnx.commit()
     base.reprendre_abandonnees(cnx)
     assert base.prendre_tache(cnx)["photo_id"] == photo_id
+
+
+def test_photo_supprimee_pendant_le_traitement_ne_laisse_aucun_fichier(cadre, monkeypatch):
+    cnx, reglages = cadre
+    _, ident = ajouter_photo(cnx, reglages, 1)
+    traiter = travailleur.images.traiter
+
+    def traiter_puis_supprimer(*args):
+        resultat = traiter(*args)
+        with cnx.cursor() as c:
+            c.execute("DELETE FROM evenements WHERE id = 1")
+        cnx.commit()
+        return resultat
+
+    monkeypatch.setattr(travailleur.images, "traiter", traiter_puis_supprimer)
+    assert travailleur.traiter_une(cnx, reglages) is True
+    assert not (Path(reglages["chemins"]["medias"]) / "1").exists()
+    assert not (Path(reglages["chemins"]["stockage"]) / "originaux" / "1").exists()

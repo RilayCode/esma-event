@@ -56,6 +56,14 @@ def reussir(cnx, tache: dict, resultat) -> None:
     cnx.commit()
 
 
+def photo_existe(cnx, photo_id: int) -> bool:
+    with cnx.cursor() as c:
+        c.execute("SELECT 1 FROM photos WHERE id = %s", (photo_id,))
+        trouvee = c.fetchone() is not None
+    cnx.commit()
+    return trouvee
+
+
 def echouer(cnx, tache: dict, message: str, tentatives_max: int) -> None:
     tentatives = tache["tentatives"] + 1
     definitif = tentatives >= tentatives_max

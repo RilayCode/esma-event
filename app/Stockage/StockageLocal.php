@@ -50,6 +50,33 @@ final class StockageLocal implements Stockage
         }
     }
 
+    public function supprimerDossier(string $cle): void
+    {
+        $this->vider($this->chemin($cle));
+    }
+
+    private function vider(string $dossier): void
+    {
+        if (!is_dir($dossier) || is_link($dossier)) {
+            return;
+        }
+        foreach (array_diff(scandir($dossier) ?: [], ['.', '..']) as $nom) {
+            $chemin = "$dossier/$nom";
+            if (is_dir($chemin) && !is_link($chemin)) {
+                $this->vider($chemin);
+                continue;
+            }
+            // Sous Windows, un fichier que le travailleur est en train de lire ne s'efface pas tout de suite.
+            for ($essai = 0; !@unlink($chemin) && is_file($chemin) && $essai < 10; $essai++) {
+                usleep(200_000);
+            }
+            if (is_file($chemin)) {
+                error_log("ESMA Photos : fichier impossible à effacer : $chemin");
+            }
+        }
+        @rmdir($dossier);
+    }
+
     public function taille(string $cle): int
     {
         return (int) filesize($this->chemin($cle));

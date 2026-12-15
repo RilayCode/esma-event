@@ -21,6 +21,7 @@ final class EvenementsControleur
         $total = static fn (string $cle): int => array_sum(array_column($evenements, $cle));
         return $this->page('evenements', 'Événements', [
             'evenements' => $evenements,
+            'message' => $this->message(),
             'apercus' => $this->s->evenements->apercus(array_column($evenements, 'id')),
             'etablissements' => $this->s->etablissements->lister(),
             'recherche' => $requete->texte('q'),
@@ -97,7 +98,47 @@ final class EvenementsControleur
     public function suivi(Requete $requete, array $params): Reponse
     {
         $ev = $this->s->evenement($params['id']);
-        return $this->page('suivi', $ev['titre'], ['ev' => $ev, 'etat' => (new PhotosControleur($this->s))->decrire($ev)]);
+        return $this->page('suivi', $ev['titre'], [
+            'ev' => $ev,
+            'message' => $this->message(),
+            'etat' => (new PhotosControleur($this->s))->decrire($ev),
+        ]);
+    }
+
+    /** Suppression définitive : l'admin retape le titre, et le serveur le vérifie aussi. */
+    public function supprimer(Requete $requete, array $params): Reponse
+    {
+        $ev = $this->s->evenement($params['id']);
+        if (self::titreCompare($requete->texte('titre')) !== self::titreCompare($ev['titre'])) {
+            $_SESSION['message'] = ['texte' => 'Le titre ne correspond pas : rien n’a été supprimé.', 'ok' => false];
+            return Reponse::redirection($this->s->vue->url("/admin/evenements/{$ev['id']}"));
+        }
+        // Une suppression commencée va au bout, même si l'admin ferme la page.
+        ignore_user_abort(true);
+        set_time_limit(0);
+        // La base d'abord : une photo sans fichier serait pire qu'un fichier orphelin.
+        $this->s->evenements->supprimer($ev['id']);
+        $this->s->gestionPhotos->supprimerFichiers($ev['id']);
+        $this->s->envoi->abandonner($ev['id']);
+        $_SESSION['message'] = [
+            'texte' => "« {$ev['titre']} » est supprimé" . ($ev['nb_photos'] > 0 ? ', avec ' . $this->s->vue->pluriel($ev['nb_photos'], 'photo') : '') . '.',
+            'ok' => true,
+        ];
+        return Reponse::redirection($this->s->vue->url('/admin'));
+    }
+
+    /** Majuscules, espaces en trop et forme de l'apostrophe ne comptent pas : les claviers de téléphone les changent. */
+    private static function titreCompare(string $titre): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', str_replace('’', "'", $titre))));
+    }
+
+    /** Message laissé par l'action précédente, montré une seule fois. */
+    private function message(): ?array
+    {
+        $message = $_SESSION['message'] ?? null;
+        unset($_SESSION['message']);
+        return $message;
     }
 
     /** @return array{0: array<string,string>, 1: array<string,string>} saisie et erreurs par champ */

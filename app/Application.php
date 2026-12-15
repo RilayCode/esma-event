@@ -112,6 +112,7 @@ final class Application
         $r->ajouter('GET', '/admin/evenements/{id}', $evenements->suivi(...));
         $r->ajouter('GET', '/admin/evenements/{id}/modifier', $evenements->modifier(...));
         $r->ajouter('POST', '/admin/evenements/{id}/modifier', $evenements->enregistrer(...));
+        $r->ajouter('POST', '/admin/evenements/{id}/supprimer', $evenements->supprimer(...));
         $r->ajouter('GET', '/admin/evenements/{id}/envoi', $evenements->envoi(...));
 
         $r->ajouter('POST', '/admin/api/evenements/{id}/envois/preparer', $photos->preparerEnvoi(...));

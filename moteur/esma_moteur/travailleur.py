@@ -25,4 +25,11 @@ def traiter_une(cnx, config: dict) -> bool:
     else:
         base.reussir(cnx, tache, resultat)
         journal.info("Photo %s traitée", tache["photo_id"])
+    # Supprimée par l'admin pendant le traitement : ses fichiers ne doivent pas réapparaître.
+    if not base.photo_existe(cnx, tache["photo_id"]):
+        for fichier in [original, *sortie.glob(f"{tache['uuid']}-*.webp")]:
+            fichier.unlink(missing_ok=True)
+        for dossier in (original.parent, sortie):
+            if dossier.is_dir() and not any(dossier.iterdir()):
+                dossier.rmdir()
     return True

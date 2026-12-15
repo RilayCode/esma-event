@@ -95,6 +95,15 @@ final class ServiceEnvoi
         return $this->terminer($evenementId, $envoi, $dossier);
     }
 
+    /** Efface les morceaux reçus pour un événement supprimé pendant un envoi. */
+    public function abandonner(int $evenementId): void
+    {
+        foreach (glob("{$this->dossierTemp}/$evenementId-*", GLOB_ONLYDIR) ?: [] as $dossier) {
+            array_map(static fn (string $fichier): bool => @unlink($fichier), glob("$dossier/*") ?: []);
+            @rmdir($dossier);
+        }
+    }
+
     private function terminer(int $evenementId, array $envoi, string $dossier): array
     {
         $assemble = "$dossier/assemble." . bin2hex(random_bytes(4)) . '.tmp';

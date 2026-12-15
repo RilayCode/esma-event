@@ -127,6 +127,12 @@ final class EvenementDepot
         )->execute([$photoId, $id, $id]);
     }
 
+    /** Photos, tâches, envois, demandes de retrait et visages partent avec l'événement (clés étrangères en cascade). */
+    public function supprimer(int $id): void
+    {
+        $this->pdo->prepare('DELETE FROM evenements WHERE id = ?')->execute([$id]);
+    }
+
     private function slugLibre(string $titre): string
     {
         $base = Texte::slug($titre);
