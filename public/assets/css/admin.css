@@ -243,6 +243,7 @@ h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spac
 .fenetre[open] { animation: arriver-fenetre .3s var(--souple); }
 .fenetre form { display: grid; gap: 18px; }
 .fenetre h2 { font-size: 24px; overflow-wrap: anywhere; }
+.fenetre__aide { min-height: 1.4em; color: #c93219; font-size: 13px; font-weight: 600; }
 .fenetre__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 6px; }
 @keyframes arriver-fenetre { from { opacity: 0; transform: translateY(16px) scale(.98); } }
 @media (max-width: 480px) { .fenetre { padding: 24px 20px; } .fenetre__actions .bouton, .danger .bouton { width: 100%; justify-content: center; } }

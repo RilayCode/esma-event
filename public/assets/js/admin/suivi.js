@@ -1,5 +1,4 @@
 import { annoncer, appeler, donnees, el } from './commun.js';
-import { memeTitre } from './titre.js';
 
 const { api, apiPhotos, connexion, etat: initial } = donnees('etat-initial');
 const RAPIDE = 1500;
@@ -138,9 +137,13 @@ $('publier').addEventListener('click', async () => {
 
 const fenetre = $('suppression');
 const formulaire = fenetre.querySelector('form');
-const champ = formulaire.elements.titre;
+const champ = formulaire.elements.confirmation;
 const supprimer = formulaire.querySelector('.bouton--supprimer');
-const verifier = () => { supprimer.disabled = !memeTitre(champ.value, champ.dataset.titre); };
+function verifier() {
+    const saisie = champ.value.trim().toLowerCase();
+    supprimer.disabled = saisie !== 'supprimer';
+    $('aide-suppression').textContent = 'supprimer'.startsWith(saisie) ? '' : 'Ce n’est pas le bon mot : tape « supprimer ».';
+}
 
 $('ouvrir-suppression').addEventListener('click', () => {
     const n = etat.photos.length;

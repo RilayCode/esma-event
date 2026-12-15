@@ -308,7 +308,7 @@ final class AdminTest extends CasAvecBase
         mkdir($temp, 0777, true);
         file_put_contents("$temp/0", 'x');
 
-        $reponse = $this->poster("/admin/evenements/$ev/supprimer", ['titre' => "  gala de fin d'année "]);
+        $reponse = $this->poster("/admin/evenements/$ev/supprimer", ['confirmation' => ' Supprimer ']);
 
         self::assertSame([303, '/admin'], [$reponse->statut, $reponse->entetes['Location']]);
         self::assertMatchesRegularExpression('/2\s+photos/u', $_SESSION['message']['texte']);
@@ -327,12 +327,12 @@ final class AdminTest extends CasAvecBase
         self::assertArrayNotHasKey('message', $_SESSION);
     }
 
-    public function test_un_mauvais_titre_ne_supprime_rien(): void
+    public function test_sans_le_mot_supprimer_rien_n_est_efface(): void
     {
         $ev = $this->evenement();
         [, $fichiers] = $this->photo($ev);
-        foreach (['', 'Gala'] as $titre) {
-            $reponse = $this->poster("/admin/evenements/$ev/supprimer", ['titre' => $titre]);
+        foreach (['', 'Gala de fin d’année'] as $mot) {
+            $reponse = $this->poster("/admin/evenements/$ev/supprimer", ['confirmation' => $mot]);
             self::assertSame([303, "/admin/evenements/$ev"], [$reponse->statut, $reponse->entetes['Location']]);
             self::assertFalse($_SESSION['message']['ok']);
         }
@@ -345,7 +345,7 @@ final class AdminTest extends CasAvecBase
     {
         $ev = $this->evenement();
         self::assertStringContainsString("/admin/evenements/$ev/supprimer", $this->corps($this->obtenir("/admin/evenements/$ev")));
-        self::assertSame(404, $this->poster('/admin/evenements/999/supprimer', ['titre' => 'x'])->statut);
+        self::assertSame(404, $this->poster('/admin/evenements/999/supprimer', ['confirmation' => 'supprimer'])->statut);
     }
 
     public function test_l_envoi_propose_aussi_une_seule_photo(): void

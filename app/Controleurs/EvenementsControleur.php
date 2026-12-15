@@ -105,12 +105,12 @@ final class EvenementsControleur
         ]);
     }
 
-    /** Suppression définitive : l'admin retape le titre, et le serveur le vérifie aussi. */
+    /** Suppression définitive : l'admin tape le mot « supprimer », et le serveur le vérifie aussi. */
     public function supprimer(Requete $requete, array $params): Reponse
     {
         $ev = $this->s->evenement($params['id']);
-        if (self::titreCompare($requete->texte('titre')) !== self::titreCompare($ev['titre'])) {
-            $_SESSION['message'] = ['texte' => 'Le titre ne correspond pas : rien n’a été supprimé.', 'ok' => false];
+        if (mb_strtolower(trim($requete->texte('confirmation'))) !== 'supprimer') {
+            $_SESSION['message'] = ['texte' => 'Tape le mot « supprimer » pour confirmer : rien n’a été supprimé.', 'ok' => false];
             return Reponse::redirection($this->s->vue->url("/admin/evenements/{$ev['id']}"));
         }
         // Une suppression commencée va au bout, même si l'admin ferme la page.
@@ -125,12 +125,6 @@ final class EvenementsControleur
             'ok' => true,
         ];
         return Reponse::redirection($this->s->vue->url('/admin'));
-    }
-
-    /** Majuscules, espaces en trop et forme de l'apostrophe ne comptent pas : les claviers de téléphone les changent. */
-    private static function titreCompare(string $titre): string
-    {
-        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', str_replace('’', "'", $titre))));
     }
 
     /** Message laissé par l'action précédente, montré une seule fois. */

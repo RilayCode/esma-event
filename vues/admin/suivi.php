@@ -39,8 +39,9 @@
         <?= $v->csrf() ?>
         <h2 id="titre-suppression">Supprimer « <?= $v->e($ev['titre']) ?> » ?</h2>
         <p><b data-nb-supprimees><?= $v->pluriel($ev['nb_photos'], 'photo') ?></b> et leurs originaux seront effacés. <strong>Tu ne pourras pas revenir en arrière.</strong></p>
-        <label class="champ"><span>Retape le titre pour confirmer : <b><?= $v->e($ev['titre']) ?></b></span>
-            <input name="titre" required autocomplete="off" autocapitalize="off" spellcheck="false" data-titre="<?= $v->e($ev['titre']) ?>">
+        <label class="champ"><span>Pour confirmer, tape le mot <b>supprimer</b></span>
+            <input name="confirmation" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="supprimer" aria-describedby="aide-suppression">
+            <small class="fenetre__aide" id="aide-suppression" data-aide-suppression aria-live="polite"></small>
         </label>
         <div class="fenetre__actions">
             <button class="bouton bouton--creme" type="button" data-fermer-suppression>Garder l’événement</button>
