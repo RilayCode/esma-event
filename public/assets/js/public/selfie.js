@@ -25,7 +25,6 @@ if (racine) {
     const fige = $('[data-fige]');
     const conseilTexte = $('[data-conseil]');
     const declencheur = $('[data-declencher]');
-    const libelle = $('[data-libelle]');
     const importer = $('[data-importer]');
     const accord = $('[data-accord]');
     const etapeSelfie = $('[data-etape-selfie]');
@@ -71,6 +70,7 @@ if (racine) {
             return false;
         }
         video.srcObject = flux;
+        if (!video.videoWidth) await new Promise((ok) => video.addEventListener('loadedmetadata', ok, { once: true }));
         await video.play().catch(() => {});
         etat('active');
         dire(conseilDepart);
@@ -200,10 +200,17 @@ if (racine) {
 
     async function prendre() {
         if (occupe) return;
+        if (camera.dataset.etat === 'refus') {
+            importer.click();
+            return;
+        }
         occupe = true;
         majBouton();
         try {
+            const dejaAllumee = Boolean(flux);
             if (!(await allumer())) return;
+            // Une caméra qu'on vient d'allumer règle encore sa lumière : on lui laisse un instant.
+            if (!dejaAllumee) await attendre(700);
             const images = await rafale();
             await envoyer(images, { importee: false });
         } finally {
@@ -241,7 +248,11 @@ if (racine) {
         issue.hidden = false;
         issue.querySelectorAll('[data-refaire]').forEach((b) => b.addEventListener('click', recommencer));
         window.scrollTo({ top: 0, behavior: calme ? 'auto' : 'smooth' });
-        issue.querySelector('h2')?.focus({ preventScroll: true });
+        const titre = issue.querySelector('h2');
+        if (titre) {
+            titre.tabIndex = -1;
+            titre.focus({ preventScroll: true });
+        }
     }
 
     function compter(element, total) {
@@ -280,7 +291,6 @@ if (racine) {
         const bloc = modele('resultats');
         const { sousTitre } = resume(reponse);
         const titre = bloc.querySelector('[data-titre]');
-        titre.tabIndex = -1;
         if (reponse.total) compter(titre, reponse.total);
         else titre.textContent = 'On n’est pas sûrs de t’avoir trouvé';
         bloc.querySelector('[data-sous-titre]').textContent = reponse.total ? sousTitre : 'mais ces photos te ressemblent';

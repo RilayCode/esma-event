@@ -82,7 +82,7 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
             <?php endif ?>
 
             <div class="visage__actions">
-                <button class="bouton visage__declencheur" type="button" data-declencher><span class="visage__rond" aria-hidden="true"></span><span data-libelle>Prendre le selfie</span></button>
+                <button class="bouton visage__declencheur" type="button" data-declencher><span class="visage__rond" aria-hidden="true"></span><span>Prendre le selfie</span></button>
                 <label class="visage__importer"><input type="file" accept="image/*" data-importer><span class="visage__importer-texte">Pas de caméra ? Importer une photo</span><span class="visage__importer-texte--large">Pas de webcam ? Importer une photo</span></label>
             </div>
 
