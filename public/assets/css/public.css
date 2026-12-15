@@ -136,7 +136,7 @@ body:has(.visionneuse[open]) { overflow: hidden; }
 .pilule { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 300px; margin-right: auto; padding: 14px 22px; border-radius: 40px; background: #fff; box-shadow: 0 8px 20px #0d14331f; font-size: 15px; font-weight: 700; }
 .pilule span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .visionneuse__rang { position: absolute; left: 50%; translate: -50%; font-size: 22px; font-variant-numeric: tabular-nums; }
-.visionneuse__rang strong { font-weight: 800; }
+.visionneuse__rang strong { font-weight: 800; white-space: nowrap; }
 .visionneuse__rang small { display: none; }
 .lien-retrait { margin-right: 10px; font-size: 14px; color: var(--rouge); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .lien-retrait b { font-weight: 600; }
