@@ -9,3 +9,4 @@ __pycache__/
 .pytest_cache/
 .phpunit.cache/
 .superpowers/
+moteur/modeles/

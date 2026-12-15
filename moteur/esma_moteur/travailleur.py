@@ -2,17 +2,17 @@
 import logging
 from pathlib import Path
 
-from . import base, images
+from . import analyse_visages, base, images
 
 TENTATIVES_MAX = 3
 journal = logging.getLogger("esma.travailleur")
 
 
 def traiter_une(cnx, config: dict) -> bool:
-    """Renvoie False quand la file est vide."""
+    """Renvoie False quand il n'y a plus rien à faire. Les photos à traiter passent avant l'analyse des visages."""
     tache = base.prendre_tache(cnx)
     if tache is None:
-        return False
+        return analyse_visages.analyser_une(cnx, config)
     evenement = str(tache["evenement_id"])
     original = Path(config["chemins"]["stockage"]) / "originaux" / evenement / f"{tache['uuid']}.{tache['extension']}"
     sortie = Path(config["chemins"]["medias"]) / evenement
