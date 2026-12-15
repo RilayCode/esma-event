@@ -315,4 +315,13 @@ final class GalerieTest extends CasAvecBase
         self::assertStringContainsString('album--vide', self::corps($this->obtenir('/nouveautes')));
         self::assertStringContainsString('album--vide', self::corps($this->obtenir('/evenements/inconnu')));
     }
+
+    public function test_la_securite_laisse_passer_le_prechargement_des_pages_mais_aucun_script_dans_la_page(): void
+    {
+        $reponse = $this->app->traiter(new Requete('GET', '/'));
+        self::assertStringContainsString('<script type="speculationrules">', $reponse->corps);
+        $regle = $reponse->entetes['Content-Security-Policy'];
+        self::assertStringContainsString("script-src 'self' 'inline-speculation-rules';", $regle);
+        self::assertStringNotContainsString("'unsafe-inline'", explode(';', strstr($regle, 'script-src'))[0]);
+    }
 }
