@@ -55,8 +55,6 @@ h1 { font-weight: 800; letter-spacing: -.04em; }
 .moi .menu__liste a { justify-content: flex-start; align-items: center; gap: 12px; }
 .moi .menu__liste .icone { width: 19px; height: 19px; }
 .moi .menu__liste .point { margin-left: auto; }
-.moi .moi__equipe { position: relative; margin-top: 13px; color: var(--texte-2); }
-.moi .moi__equipe::before { content: ""; position: absolute; left: 14px; right: 14px; top: -7px; height: 1px; background: var(--bordure); }
 /* D'une page à l'autre, le menu reste en place et le contenu se fond. */
 .onglets { view-transition-name: menu; }
 .moi { view-transition-name: moi; }

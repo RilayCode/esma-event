@@ -19,7 +19,7 @@
     <?php // Une page se prépare dès qu'on pointe son lien : la navigation paraît instantanée. Les événements sont même affichés d'avance. ?>
     <script type="speculationrules">
     {
-        "prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"selector_matches": "[download], .moi__equipe, [data-sans-avance]"}}]}, "eagerness": "moderate"}],
+        "prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"selector_matches": "[download], [data-sans-avance]"}}]}, "eagerness": "moderate"}],
         "prerender": [{"where": {"selector_matches": ".albums a, .nouveautes a, .trouve__titre"}, "eagerness": "moderate"}]
     }
     </script>
@@ -54,7 +54,6 @@ $onglets = [
                 <a href="<?= $v->url('/mes-photos') ?>"><?= $v->icone('public/dossiers') ?>Mes photos</a>
                 <a href="<?= $v->url('/nouveautes') ?>"><?= $v->icone('admin/notifications') ?>Nouveautés<i class="point" data-point hidden></i></a>
                 <a href="<?= $v->url('/vie-privee') ?>"><?= $v->icone('public/vie-privee') ?>Vie privée</a>
-                <a class="moi__equipe" href="<?= $v->url('/admin') ?>"><?= $v->icone('admin/reglages') ?>Espace de l’équipe</a>
             </div>
         </details>
     </div>

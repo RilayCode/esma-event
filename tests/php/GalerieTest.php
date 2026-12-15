@@ -269,6 +269,16 @@ final class GalerieTest extends CasAvecBase
         }
     }
 
+    public function test_aucune_page_publique_ne_mene_a_l_admin(): void
+    {
+        $this->photo($this->evenement('Gala visible'));
+        foreach (['/', '/evenements/gala-visible', '/mes-photos', '/nouveautes', '/me-retrouver', '/vie-privee', '/page-inconnue'] as $chemin) {
+            $page = self::corps($this->obtenir($chemin));
+            self::assertDoesNotMatchRegularExpression('#href="[^"]*/admin#', $page, $chemin);
+            self::assertStringNotContainsString('Espace de l’équipe', $page, $chemin);
+        }
+    }
+
     public function test_me_retrouver_dit_clairement_que_la_recherche_n_est_pas_ouverte(): void
     {
         self::assertStringContainsString('pas encore ouverte', self::corps($this->obtenir('/me-retrouver')));
