@@ -179,6 +179,7 @@ final class VisagesTest extends CasAvecBase
         self::assertSame(['Gala', 'Tournoi'], array_column($json['evenements'], 'titre'));
         self::assertCount(2, $json['evenements'][0]['photos']);
         self::assertStringEndsWith('/zip', $json['evenements'][0]['zip']);
+        self::assertSame(10, $json['evenements'][0]['photos'][0]['poids']);
         self::assertStringContainsString('#photo-', $json['evenements'][0]['photos'][0]['lien']);
         self::assertSame([], $json['possibles']);
     }

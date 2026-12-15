@@ -66,7 +66,7 @@ final class VisageDepot
         $scores = array_column($trouvees, 'score', 'photo_id');
         $marques = implode(',', array_fill(0, count($scores), '?'));
         $requete = $this->pdo->prepare(
-            "SELECT p.id, p.uuid, p.evenement_id, p.largeur, p.hauteur, p.couleur_attente,
+            "SELECT p.id, p.uuid, p.evenement_id, p.largeur, p.hauteur, p.couleur_attente, p.poids,
                     e.titre, e.slug, e.date_evenement, et.nom AS etablissement
              FROM photos p JOIN evenements e ON e.id = p.evenement_id JOIN etablissements et ON et.id = e.etablissement_id
              WHERE p.id IN ($marques) AND p.statut = 'traitee' AND e.statut = 'publie'" . ($evenementId !== null ? ' AND e.id = ?' : '')

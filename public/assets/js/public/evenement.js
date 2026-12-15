@@ -1,4 +1,4 @@
-import { noter } from './memoire.js';
+import { noter, noterPlusieurs } from './memoire.js';
 import { disposerColonnes, poids } from './outils.js';
 import { creerVisionneuse } from './visionneuse.js';
 
@@ -45,10 +45,9 @@ function demarrer() {
     });
 }
 
-/** L'archive s'ajoute à « Mes photos », dans cet appareil seulement. */
+/** Les photos de l'archive s'ajoutent une à une à « Mes photos », dans cet appareil seulement. */
 function noterArchive(photos) {
-    const nombre = photos.length;
-    noter({ cle: `${page.dataset.page}-${nombre}-${photos[0]?.uuid}`, archive: true, titre: page.dataset.titre, page: page.dataset.page, nombre, poids: photos.reduce((somme, p) => somme + p.poids, 0) });
+    noterPlusieurs(photos.map((photo) => ({ cle: photo.uuid, titre: page.dataset.titre, page: page.dataset.page, miniature: photo.miniature, poids: photo.poids })));
 }
 
 /** Reflet animé tant que la photo n'est pas là ; bouton « Réessayer » si elle n'arrive pas. */

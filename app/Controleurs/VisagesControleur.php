@@ -170,6 +170,7 @@ final class VisagesControleur
             'miniature' => $this->s->vue->media($photo['evenement_id'], $photo['uuid'], 'm'),
             'lien' => $this->s->vue->url('/evenements/' . rawurlencode($photo['slug'])) . '#photo-' . $photo['uuid'],
             'titre' => $photo['titre'],
+            'poids' => (int) $photo['poids'],
             'couleur' => $photo['couleur_attente'] ?? '#eae2d6',
             'ratio' => $photo['largeur'] && $photo['hauteur'] ? round($photo['largeur'] / $photo['hauteur'], 4) : 1.5,
         ];

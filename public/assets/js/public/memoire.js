@@ -1,7 +1,8 @@
 // Ce que le site retient, uniquement dans cet appareil : les téléchargements et la dernière visite des nouveautés.
 const CLE_LISTE = 'esma-mes-photos';
 const CLE_VUES = 'esma-nouveautes-vues';
-const MAXIMUM = 200;
+// Une archive peut compter 100 photos : la liste en garde plusieurs.
+const MAXIMUM = 600;
 const SEPT_JOURS = 7 * 86400;
 
 /** La navigation privée peut interdire la mémoire : le site marche alors sans elle. */
@@ -25,7 +26,15 @@ export function ecrire(liste) {
     try { memoire().setItem(CLE_LISTE, JSON.stringify(liste)); } catch { /* sans mémoire, rien à garder */ }
 }
 
-export const noter = (element) => ecrire(ajouter(lire(), { ...element, le: Date.now() }));
+export const noter = (element) => noterPlusieurs([element]);
+
+/** Une archive : chaque photo rejoint la liste, la première de l'archive en tête. */
+export const ajouterPlusieurs = (liste, elements) => elements.reduceRight((suite, element) => ajouter(suite, element), liste);
+
+export function noterPlusieurs(elements) {
+    const le = Date.now();
+    ecrire(ajouterPlusieurs(lire(), elements.map((element) => ({ ...element, le }))));
+}
 
 export function dernieresVues() {
     try { return Number(memoire().getItem(CLE_VUES)) || null; } catch { return null; }
