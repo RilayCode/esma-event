@@ -114,15 +114,31 @@ final class GalerieControleur
             $photos = array_filter($photos, static fn (array $p): bool => in_array($p['uuid'], $demandees, true));
         }
 
+        return $this->archive($nom, array_map(static fn (array $p): array => $p + ['slug' => $ev['slug']], $photos), 'Reviens à l’événement et choisis-en au moins une.');
+    }
+
+    /** Le dossier « Résultats de recherche » : des photos de plusieurs événements dans une seule archive. */
+    public function zipRecherche(Requete $requete): Reponse
+    {
+        $demandees = array_values(array_unique(array_filter(explode(',', $requete->texte('photos')))));
+        if (count($demandees) > self::PHOTOS_PAR_ARCHIVE) {
+            throw new ErreurHttp(422, 'Choisis au plus ' . self::PHOTOS_PAR_ARCHIVE . ' photos à la fois.');
+        }
+        return $this->archive('ESMA-mes-photos-retrouvees', $this->s->photos->publiquesParUuid($demandees), 'Reviens aux résultats et choisis-en au moins une.');
+    }
+
+    /** @param list<array> $photos avec le slug de leur événement */
+    private function archive(string $nom, array $photos, string $conseil): Reponse
+    {
         $fichiers = [];
         foreach ($photos as $photo) {
             $cle = GestionPhotos::cleOriginal($photo);
             if ($this->s->stockage->existe($cle)) {
-                $fichiers[] = ['nom' => self::nomFichier($photo + ['slug' => $ev['slug']]), 'cle' => $cle, 'taille' => $this->s->stockage->taille($cle)];
+                $fichiers[] = ['nom' => self::nomFichier($photo), 'cle' => $cle, 'taille' => $this->s->stockage->taille($cle)];
             }
         }
         if ($fichiers === []) {
-            throw new ErreurHttp(422, 'Aucune photo à télécharger. Reviens à l’événement et choisis-en au moins une.');
+            throw new ErreurHttp(422, "Aucune photo à télécharger. $conseil");
         }
         $archive = new ArchiveZip($this->s->stockage, $fichiers);
         return $this->telechargement("$nom.zip", 'application/zip', $archive->taille(), $archive->ecrire(...));

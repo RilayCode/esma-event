@@ -187,6 +187,19 @@ final class GalerieTest extends CasAvecBase
         self::assertSame(['ESMA-gala-001.jpg' => 'AAAA', 'ESMA-gala-003.jpg' => str_repeat('C', 300_000)], $this->ouvrirZip($reponse));
     }
 
+    public function test_zip_des_resultats_de_recherche_reunit_plusieurs_evenements(): void
+    {
+        $gala = $this->photo($this->evenement('Gala'), 'GALA');
+        $tournoi = $this->photo($this->evenement('Tournoi'), 'TOUR');
+        $masquee = $this->photo($this->evenement('Fête'), 'CACHE', 'masquee');
+        $brouillon = $this->photo($this->evenement('Secret', statut: 'brouillon'), 'SECRET');
+        $reponse = $this->poster('/me-retrouver/zip', ['photos' => "$tournoi,$gala,$masquee,$brouillon"]);
+        self::assertSame('attachment; filename="ESMA-mes-photos-retrouvees.zip"', $reponse->entetes['Content-Disposition']);
+        self::assertSame(['ESMA-tournoi-001.jpg' => 'TOUR', 'ESMA-gala-001.jpg' => 'GALA'], $this->ouvrirZip($reponse));
+        self::assertSame(422, $this->poster('/me-retrouver/zip', ['photos' => "$masquee"])->statut);
+        self::assertSame(422, $this->poster('/me-retrouver/zip', ['photos' => implode(',', range(1, 101))])->statut);
+    }
+
     public function test_zip_ignore_les_photos_masquees_et_celles_d_un_autre_evenement(): void
     {
         $gala = $this->evenement('Gala');

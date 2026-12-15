@@ -140,6 +140,13 @@ final class VisagesTest extends CasAvecBase
         self::assertStringContainsString('selfie.js', $page);
         self::assertStringContainsString('Ton selfie n’est jamais enregistré.', $page);
         self::assertStringNotContainsString('data-accord', $page);
+        // Le scanner : consignes en direct, détecteur du navigateur, dossier des résultats avec sa visionneuse.
+        foreach (['Position de la tête', 'Regarde devant', 'data-maillage', 'data-visee', '/assets/vendor/mediapipe', 'Résultats de recherche', 'class="visionneuse"', 'Retour aux résultats'] as $morceau) {
+            self::assertStringContainsString($morceau, $page);
+        }
+        $csp = $this->obtenir('/me-retrouver')->entetes['Content-Security-Policy'];
+        self::assertStringContainsString("'wasm-unsafe-eval'", $csp);
+        self::assertStringNotContainsString("'wasm-unsafe-eval'", $this->obtenir('/')->entetes['Content-Security-Policy']);
 
         $retrait = (string) $this->obtenir('/me-retrouver/ne-plus-apparaitre')->corps;
         self::assertStringContainsString('data-accord', $retrait);
@@ -181,6 +188,9 @@ final class VisagesTest extends CasAvecBase
         self::assertStringEndsWith('/zip', $json['evenements'][0]['zip']);
         self::assertSame(10, $json['evenements'][0]['photos'][0]['poids']);
         self::assertStringContainsString('#photo-', $json['evenements'][0]['photos'][0]['lien']);
+        // De quoi feuilleter le dossier des résultats sans ouvrir l'événement.
+        self::assertStringContainsString('/medias/', $json['evenements'][0]['photos'][0]['ecran']);
+        self::assertStringEndsWith('/evenements/gala', $json['evenements'][0]['photos'][0]['page']);
         self::assertSame([], $json['possibles']);
     }
 

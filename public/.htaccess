@@ -16,6 +16,17 @@ RewriteRule ^ index.php [L,QSA]
     <FilesMatch "\.(svg|png|woff2)$">
         Header set Cache-Control "public, max-age=604800"
     </FilesMatch>
+    # Le détecteur de visage du selfie (assets/vendor/mediapipe) : lourd, et il ne change qu'avec sa version.
+    <FilesMatch "\.(wasm|task)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+    AddType application/wasm .wasm
+</IfModule>
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE application/wasm
 </IfModule>
 
 # Un morceau fait 5 Mo : ces limites suffisent quel que soit le poids de la photo.

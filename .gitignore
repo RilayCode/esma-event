@@ -3,7 +3,7 @@ stockage/*
 !stockage/.htaccess
 public/medias/*
 !public/medias/.htaccess
-vendor/
+/vendor/
 moteur/.venv/
 __pycache__/
 .pytest_cache/

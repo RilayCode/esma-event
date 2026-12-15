@@ -102,6 +102,7 @@ final class Application
         $r->ajouter('GET', '/me-retrouver', $visages->page(...));
         $r->ajouter('GET', '/me-retrouver/ne-plus-apparaitre', $visages->pageRetrait(...));
         $r->ajouter('POST', '/me-retrouver/api/recherche', $visages->rechercher(...));
+        $r->ajouter('POST', '/me-retrouver/zip', $galerie->zipRecherche(...));
         $r->ajouter('POST', '/me-retrouver/api/ne-plus-apparaitre', $visages->retirer(...));
 
         $r->ajouter('GET', '/admin/connexion', $connexion->formulaire(...));
