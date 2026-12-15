@@ -1,4 +1,5 @@
 import { issueDuGeste, poids } from './outils.js';
+import { jouer, vibrer } from './retours.js';
 
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const COURBE = 'cubic-bezier(.2, .8, .2, 1)';
@@ -33,8 +34,8 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
         const noeud = document.createElement('div');
         noeud.className = 'pile__photo';
         noeud.style.setProperty('--fond', photo.fond);
-        // La miniature, déjà là, se montre tout de suite. La version nette la remplace dès qu'elle est prête.
-        noeud.style.backgroundImage = `url("${photo.miniature}")`;
+        // La miniature, déjà là, se montre tout de suite, floutée (fluidite.css). La version nette la remplace dès qu'elle est prête.
+        noeud.style.setProperty('--miniature', `url("${photo.miniature}")`);
         const image = new Image();
         image.alt = `Photo ${i + 1}`;
         image.draggable = false;
@@ -195,6 +196,8 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
         }
         quandTelechargee(photos[rang]);
         dire('La photo arrive dans tes téléchargements.');
+        jouer('telecharge');
+        vibrer([10, 60, 14]);
         original.setAttribute('aria-busy', 'true');
         setTimeout(() => original.removeAttribute('aria-busy'), 1800);
     });

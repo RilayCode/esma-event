@@ -279,6 +279,17 @@ final class GalerieTest extends CasAvecBase
         }
     }
 
+    public function test_gabarit_public_a_l_ouverture_le_bouton_des_sons_et_les_pages_preparees(): void
+    {
+        $reponse = $this->obtenir('/');
+        $page = self::corps($reponse);
+        self::assertStringContainsString('class="ouverture"', $page);
+        self::assertStringContainsString('data-sons', $page);
+        self::assertStringContainsString('type="speculationrules"', $page);
+        // Sans ce mot-clé, la politique de sécurité bloquerait les règles écrites dans la page.
+        self::assertStringContainsString("'inline-speculation-rules'", $reponse->entetes['Content-Security-Policy']);
+    }
+
     public function test_me_retrouver_dit_clairement_que_la_recherche_n_est_pas_ouverte(): void
     {
         self::assertStringContainsString('pas encore ouverte', self::corps($this->obtenir('/me-retrouver')));

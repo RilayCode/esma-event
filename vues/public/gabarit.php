@@ -16,6 +16,7 @@
     <script type="module" blocking="render" src="<?= $v->asset('js/public/transitions.js') ?>"></script>
     <script type="module" src="<?= $v->asset('js/public/menus.js') ?>"></script>
     <script type="module" src="<?= $v->asset('js/public/fluidite.js') ?>"></script>
+    <script type="module" src="<?= $v->asset('js/public/retours.js') ?>"></script>
     <?php // Une page se prépare dès qu'on pointe son lien : la navigation paraît instantanée. Les événements sont même affichés d'avance. ?>
     <script type="speculationrules">
     {
@@ -38,6 +39,7 @@ $onglets = [
 ?>
 <body data-derniere="<?= (int) ($derniere ?? 0) ?>">
 <a class="evitement" href="#contenu">Aller au contenu</a>
+<div class="ouverture" aria-hidden="true"><span class="ouverture__logo"><img src="<?= $v->asset('img/icone-esma.svg') ?>" width="56" height="56" alt=""></span><span class="ouverture__nom">ESMA <span>Photos</span></span><i class="ouverture__trait"></i></div>
 <header class="entete">
     <a class="logo" href="<?= $v->url('/') ?>" aria-label="ESMA Photos, accueil"><img src="<?= $v->asset('img/icone-esma.svg') ?>" width="30" height="30" alt=""> ESMA <span>Photos</span></a>
     <nav class="onglets" aria-label="Menu principal">
@@ -54,6 +56,7 @@ $onglets = [
                 <a href="<?= $v->url('/mes-photos') ?>"><?= $v->icone('public/dossiers') ?>Mes photos</a>
                 <a href="<?= $v->url('/nouveautes') ?>"><?= $v->icone('admin/notifications') ?>Nouveautés<i class="point" data-point hidden></i></a>
                 <a href="<?= $v->url('/vie-privee') ?>"><?= $v->icone('public/vie-privee') ?>Vie privée</a>
+                <button class="moi__sons" type="button" data-sons aria-pressed="true" hidden><span class="moi__onde" aria-hidden="true"><i></i><i></i><i></i></span>Sons et vibrations : <b data-sons-etat>activés</b></button>
             </div>
         </details>
     </div>

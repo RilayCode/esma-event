@@ -1,6 +1,7 @@
 import { noter, noterPlusieurs } from './memoire.js';
 import { disposerColonnes, poids } from './outils.js';
 import { creerVisionneuse } from './visionneuse.js';
+import { jouer, vibrer } from './retours.js';
 
 const page = document.querySelector('.evenement');
 const grille = page.querySelector('[data-grille]');
@@ -96,7 +97,7 @@ function appuiLong(agir) {
         depart = { x: e.clientX, y: e.clientY };
         attente = setTimeout(() => {
             servi = true;
-            navigator.vibrate?.(12);
+            vibrer(12);
             agir(li);
         }, 420);
     });
@@ -134,6 +135,8 @@ function partir(e) {
             bouton.removeAttribute('aria-busy');
             bouton.classList.add('bouton--parti');
             bouton.replaceChildren('C’est parti ✓');
+            jouer('telecharge');
+            vibrer([10, 60, 14]);
         }, 2500);
         setTimeout(() => {
             bouton.disabled = false;
@@ -252,6 +255,8 @@ function selection(vignettes, photos) {
                 marquer(i, oui);
             }
             dernier = rang;
+            jouer(oui ? 'choisir' : 'retirer');
+            vibrer(oui ? 8 : 5);
             dessiner();
         },
     };

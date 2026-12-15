@@ -74,9 +74,74 @@ html:has(.chargement--va) { cursor: progress; }
 }
 @keyframes fluidite-reflet { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 
+/* ---------- Écran d'ouverture ----------
+   Une fois par visite (js/public/ouverture.js) : le logo se pose, le nom monte, un trait orange se tire, puis l'écran
+   s'efface et la page monte. Un peu plus d'une seconde, sans jamais bloquer les clics. */
+.ouverture { display: none; }
+.ouverture-joue .ouverture {
+    position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 14px;
+    background: var(--creme); pointer-events: none; view-transition-name: none;
+    animation: ouverture-part .45s cubic-bezier(.7, 0, .3, 1) .8s forwards;
+}
+.ouverture__logo { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 26px; background: #fff; box-shadow: 0 16px 34px #0d14331f; animation: ouverture-logo .65s var(--souple) both; }
+.ouverture__nom { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 900; color: var(--nuit); animation: ouverture-nom .5s var(--souple) .14s both; }
+.ouverture__nom span { padding: 4px 10px; border-radius: 99px; background: var(--orange); color: #fff; font-size: 13px; font-weight: 600; }
+.ouverture__trait { width: 72px; height: 3px; border-radius: 3px; background: var(--orange); transform-origin: left; animation: ouverture-trait .6s cubic-bezier(.65, 0, .35, 1) .22s both; }
+.ouverture-joue main { animation: page-venir .55s var(--souple) .9s backwards; }
+@keyframes ouverture-logo { from { opacity: 0; transform: scale(.55) rotate(-10deg); } }
+@keyframes ouverture-nom { from { opacity: 0; transform: translateY(10px); } }
+@keyframes ouverture-trait { from { transform: scaleX(0); } }
+@keyframes ouverture-part { to { opacity: 0; transform: scale(1.04); visibility: hidden; } }
+
+/* ---------- Photos floues puis nettes ----------
+   La photo arrive floue et un peu grande, puis se pose nette. Seulement filtre, opacité et échelle : fluide même sur un téléphone moyen. */
+.vignette img { transition: opacity .4s ease-out, transform .6s var(--souple), filter .55s ease-out; }
+.vignette--attend img { filter: blur(14px); }
+.fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img):not(.est-charge) { filter: blur(10px); }
+.fondu-images img.album__photo { transition: transform .45s var(--souple), opacity .45s ease-out, filter .5s ease-out; }
+.fondu-images :is(.nouveautes img, .souvenirs img) { transition: opacity .4s ease-out, filter .5s ease-out; }
+/* La photo en grand : la miniature floutée tient la place, la version nette se dévoile par-dessus. */
+.pile__photo::before { content: ""; position: absolute; inset: -24px; background: var(--miniature) center / cover; filter: blur(18px); transform: scale(1.06); }
+.pile__photo:has(img.prete)::before { opacity: 0; transition: opacity .3s .3s; }
+.pile__photo img { position: relative; filter: blur(8px); transition: opacity .3s, filter .45s ease-out; }
+.pile__photo img.prete { filter: none; }
+
+/* ---------- La coche se dessine ----------
+   Le rond se remplit d'orange avec une onde, puis le trait de la coche se trace de gauche à droite. */
+.coche::before, .coche::after { grid-area: 1 / 1; }
+.coche[aria-checked=true]::before { background-image: none; animation: rebond .35s var(--souple), coche-onde .55s ease-out; }
+.coche::after {
+    content: ""; width: 15px; height: 13px; pointer-events: none; clip-path: inset(0 100% 0 0);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 13' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 6.8 4 4 9-9'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: clip-path .08s;
+}
+.coche[aria-checked=true]::after { clip-path: inset(0); transition: clip-path .26s cubic-bezier(.65, 0, .35, 1) .08s; }
+@keyframes coche-onde { from { box-shadow: 0 0 0 0 #ef562d99; } to { box-shadow: 0 0 0 12px #ef562d00; } }
+@media (max-width: 720px) { .coche::after { width: 13px; height: 11px; } }
+
+/* ---------- Messages, pages vides et erreurs : ils entrent l'un après l'autre ---------- */
+.message > * { animation: monter .5s var(--souple) backwards; }
+.message > :nth-child(2) { animation-delay: .06s; }
+.message > :nth-child(3) { animation-delay: .12s; }
+.message > :nth-child(4) { animation-delay: .18s; }
+
+/* ---------- Bouton des sons (menu « Mon espace ») ---------- */
+.moi__sons { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--texte-2); }
+.moi__sons b { color: var(--nuit); font-weight: 700; }
+.moi__onde { display: flex; align-items: center; justify-content: center; gap: 2px; width: 19px; height: 19px; }
+.moi__onde i { width: 3px; height: 40%; border-radius: 2px; background: currentColor; transition: height .25s var(--souple); }
+.moi__sons[aria-pressed=true] .moi__onde i { animation: onde 1s ease-in-out infinite; }
+.moi__sons[aria-pressed=true] .moi__onde i:nth-child(2) { animation-delay: -.3s; }
+.moi__sons[aria-pressed=true] .moi__onde i:nth-child(3) { animation-delay: -.6s; }
+.moi__sons[aria-pressed=false] .moi__onde i { height: 3px; }
+@keyframes onde { 0%, 100% { height: 35%; } 50% { height: 95%; } }
+
 /* ---------- Mouvement réduit ---------- */
 @media (prefers-reduced-motion: reduce) {
     .onglets__pastille, .onglets--pret a, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { transition: none; }
     .chargement--va { transition: opacity .15s; transform: scaleX(.6); }
     .souvenirs li::after { animation: none; }
+    .vignette img, .pile__photo img, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { filter: none !important; }
+    .coche[aria-checked=true]::before, .message > *, .moi__onde i { animation: none !important; }
+    .coche::after { transition: none !important; }
 }

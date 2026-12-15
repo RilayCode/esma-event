@@ -2,6 +2,7 @@
 // et le contenu glisse dans le sens du menu (fluidite.css).
 // Les navigateurs sans « View Transitions » n'appellent jamais ces fonctions : ils changent de page normalement.
 import { sens } from './navigation-outils.js';
+import './ouverture.js';
 
 const cheminsDuMenu = () => [...document.querySelectorAll('.onglets a')].map((a) => a.pathname);
 
