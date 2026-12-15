@@ -153,7 +153,7 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
 
             <form class="selection selection--resultats" method="post" action="<?= $v->url('/me-retrouver/zip') ?>" hidden data-selection>
                 <input type="hidden" name="photos">
-                <p aria-live="polite"><strong><span data-nombre></span></strong> <small data-poids></small></p>
+                <p aria-live="polite"><strong><span data-nombre></span><span class="selection__suite" data-suite></span></strong> <small data-poids></small></p>
                 <button class="selection__annuler" type="button" data-annuler>Annuler</button>
                 <button class="bouton">↓ Télécharger<span class="selection__zip"> (.zip)</span></button>
             </form>

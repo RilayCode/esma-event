@@ -409,22 +409,26 @@ if (racine) {
             image.style.background = p.couleur;
             couverture.append(image);
         });
+        // Les mêmes chiffres partout : le dossier contient d'abord les photos sûres, les « peut-être » sont à vérifier à part.
         const nbEvenements = reponse.evenements.length;
-        bloc.querySelector('[data-details-dossier]').textContent = pluriel(toutes.length, 'photo');
-        // Jamais « 0 photo » : sans photo sûre, on parle directement des « peut-être ».
-        bloc.querySelector('[data-resume-dossier]').textContent = [
-            sures.length ? pluriel(sures.length, 'photo') + (nbEvenements ? ` dans ${pluriel(nbEvenements, 'événement')}` : '') : '',
-            possibles.length ? (sures.length ? `${possibles.length} peut-être` : `${pluriel(possibles.length, 'photo')} à vérifier`) : '',
-            poids(toutes.reduce((s, p) => s + p.poids, 0)),
-        ].filter(Boolean).join(' · ');
-
-        // Tout télécharger : les photos sûres (ou, faute de mieux, les « peut-être »), cent au plus par archive.
         const aTelecharger = (sures.length ? sures : toutes).slice(0, PAR_ARCHIVE);
+        bloc.querySelector('[data-details-dossier]').textContent = pluriel(sures.length || toutes.length, 'photo');
+        bloc.querySelector('[data-resume-dossier]').textContent = sures.length
+            ? [
+                possibles.length ? (sures.length === 1 ? '1 photo sûre' : `${sures.length} photos sûres`) : pluriel(sures.length, 'photo'),
+                possibles.length ? `${possibles.length} à vérifier` : poids(sures.reduce((s, p) => s + p.poids, 0)),
+            ].join(' · ')
+            : `${pluriel(possibles.length, 'photo')} à vérifier`;
+
+        // Le bouton dit exactement ce qu'il prend : les photos sûres (ou, faute de mieux, les « peut-être »), cent au plus par archive.
         const tout = bloc.querySelector('[data-tout]');
         tout.elements.photos.value = aTelecharger.map((p) => p.uuid).join(',');
-        bloc.querySelector('[data-tout-texte]').textContent = aTelecharger.length < (sures.length || toutes.length)
+        const source = sures.length || toutes.length;
+        bloc.querySelector('[data-tout-texte]').textContent = aTelecharger.length < source
             ? `Télécharger les ${PAR_ARCHIVE} premières`
-            : 'Tout télécharger';
+            : sures.length
+                ? (sures.length === 1 ? 'Télécharger ma photo' : `Télécharger mes ${sures.length} photos`)
+                : (toutes.length === 1 ? 'Télécharger la photo' : `Télécharger les ${toutes.length} photos`);
         bloc.querySelector('[data-tout-poids]').textContent = poids(aTelecharger.reduce((s, p) => s + p.poids, 0));
         tout.addEventListener('submit', () => telecharge(aTelecharger));
 
@@ -489,7 +493,8 @@ if (racine) {
         const dessiner = () => {
             const n = choisies.size;
             barre.hidden = n === 0;
-            barre.querySelector('[data-nombre]').textContent = `${pluriel(n, 'photo')} sélectionnée${n > 1 ? 's' : ''}`;
+            barre.querySelector('[data-nombre]').textContent = pluriel(n, 'photo');
+            barre.querySelector('[data-suite]').textContent = ` sélectionnée${n > 1 ? 's' : ''}`;
             barre.querySelector('[data-poids]').textContent = `${poids([...choisies].reduce((s, i) => s + photos[i].poids, 0))} · ${PAR_ARCHIVE} max`;
             barre.elements.photos.value = [...choisies].sort((a, b) => a - b).map((i) => photos[i].uuid).join(',');
             bouton.textContent = actif ? 'Annuler' : 'Sélectionner';

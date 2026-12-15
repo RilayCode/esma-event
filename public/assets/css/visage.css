@@ -178,32 +178,37 @@ html.scan-ouvert :is(.onglets, .moi, .annonce-nouveaute) { display: none !import
 /* ---------- Résultats ---------- */
 
 .visage__issue { animation: visage-arriver .45s var(--souple); }
-.resultats__tete { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 22px; }
-.resultats__titre { margin: 6px 0 8px; font-size: 30px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; outline: none; }
+.resultats__tete { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; margin-bottom: 22px; }
+.resultats__tete > div { min-width: 0; }
+.resultats__titre { margin: 6px 0 8px; font-size: clamp(24px, 7.6vw, 30px); line-height: 1.15; overflow-wrap: break-word; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; outline: none; }
 .resultats__sous-titre { font-size: 14px; color: var(--texte-2); }
 .resultats__refaire { font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.resultats__selfie { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; transform: scaleX(-1); box-shadow: 0 0 0 3px #fff, 0 6px 16px #0d143326; animation: visage-arriver .5s .1s var(--souple) backwards; }
+.resultats__selfie { flex: none; width: 52px; height: 52px; margin-top: 4px; border-radius: 50%; object-fit: cover; transform: scaleX(-1); box-shadow: 0 0 0 3px #fff, 0 6px 16px #0d143326; animation: visage-arriver .5s .1s var(--souple) backwards; }
 
 /* Le dossier « Résultats de recherche » : la couverture, puis toutes les photos trouvées, événement par événement. */
 .dossier-trouve { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "album texte" "actions actions"; align-items: center; gap: 14px 16px; margin-bottom: 22px; padding: 16px; border-radius: 28px; background: #fff; box-shadow: 0 6px 16px #0d14330f; animation: visage-arriver .5s .1s var(--souple) backwards; }
-.dossier-trouve__album { grid-area: album; width: 96px; }
+.dossier-trouve__album { grid-area: album; width: 112px; }
+.dossier-trouve .album__titre, .dossier-trouve .album__details, .dossier-trouve .album__sigle { display: none; }
 .dossier-trouve__texte { grid-area: texte; display: grid; gap: 4px; min-width: 0; }
 .dossier-trouve h3 { font-size: 19px; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .dossier-trouve p { font-size: 14px; color: var(--texte-2); overflow-wrap: anywhere; }
 /* Sur téléphone, les boutons passent sous le dossier et se partagent la largeur : jamais plus larges que la carte. */
 .dossier-trouve__actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.dossier-trouve__actions > * { flex: 1 1 auto; min-width: 0; }
-.dossier-trouve__actions form { display: flex; }
-.dossier-trouve__actions .bouton { flex: 1; min-width: 0; max-width: 100%; min-height: 44px; padding-inline: 16px; font-size: 14px; white-space: normal; text-align: center; }
+.dossier-trouve__actions form { display: flex; flex: 1 1 auto; }
+.dossier-trouve__actions .bouton { flex: 1 1 auto; justify-content: center; min-height: 46px; padding-inline: 18px; font-size: 14px; text-align: center; }
+.dossier-trouve__actions [data-selectionner] { order: 2; }
+@media (max-width: 380px) { .dossier-trouve__album { width: 88px; } .dossier-trouve { gap: 14px 12px; padding: 14px; } .dossier-trouve h3 { font-size: 17px; } }
+.dossier-trouve__actions form .bouton { white-space: normal; }
 .dossier-trouve__poids { font-size: 12px; font-weight: 600; opacity: .7; white-space: nowrap; }
 .dossier-trouve__poids:empty { display: none; }
 .resultats--choix .dossier-trouve [data-selectionner] { background: var(--nuit); color: #fff; }
 .selection--resultats { position: sticky; inset: 12px auto auto; height: auto; min-height: 60px; z-index: 6; justify-content: space-between; margin: 0 0 16px; place-self: auto; grid-area: auto; }
 
-.resultats__groupes { display: grid; gap: 18px; }
+.resultats__groupes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.resultats, .groupe { min-width: 0; }
 .groupe { animation: visage-arriver .5s calc(var(--rang, 0) * 80ms + 160ms) var(--souple) backwards; }
 .groupe__titre { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; font-size: 16px; }
-.groupe__titre a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.groupe__titre a { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .groupe__titre a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .groupe__titre small { flex: none; font-size: 13px; font-weight: 500; color: var(--texte-2); }
 
@@ -270,7 +275,11 @@ html.scan-ouvert :is(.onglets, .moi, .annonce-nouveaute) { display: none !import
     .dossier-trouve__album { width: 170px; align-self: center; }
     .dossier-trouve__texte { align-self: end; }
     .dossier-trouve__actions { align-self: start; }
-    .dossier-trouve__actions > * { flex: 0 0 auto; }
+    .dossier-trouve__actions form { flex: 0 0 auto; }
+    .dossier-trouve__actions .bouton { flex: 0 0 auto; }
+    .dossier-trouve__actions [data-selectionner] { order: 0; }
+    .dossier-trouve .album__titre, .dossier-trouve .album__details { display: -webkit-box; }
+    .dossier-trouve .album__details { display: block; }
     .dossier-trouve h3 { font-size: 24px; }
     .resultats__grille { grid-template-columns: repeat(6, 1fr); gap: 10px; }
     .cas { padding: 28px; }
