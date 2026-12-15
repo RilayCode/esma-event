@@ -1,0 +1,82 @@
+/* Fluidité de la navigation publique : transitions de page, pastille du menu, barre de chargement, images en fondu.
+   Le JavaScript est dans js/public/fluidite.js et js/public/transitions.js. Sans eux, le site marche comme avant. */
+
+/* ---------- Transitions de page ----------
+   L'en-tête et le menu restent en place ; seul le contenu part puis arrive. Il glisse dans le sens du menu
+   (« avant », « arriere ») ou en profondeur quand on ouvre un événement (« entrer ») ou qu'on en revient (« sortir »). */
+main { view-transition-name: page; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(page) { animation: none; }
+::view-transition-old(page) { animation: page-partir .17s cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(page) { animation: page-venir .4s var(--souple) .05s both; }
+
+:active-view-transition-type(avant)::view-transition-old(page) { animation-name: page-partir-gauche; }
+:active-view-transition-type(avant)::view-transition-new(page) { animation-name: page-venir-droite; }
+:active-view-transition-type(arriere)::view-transition-old(page) { animation-name: page-partir-droite; }
+:active-view-transition-type(arriere)::view-transition-new(page) { animation-name: page-venir-gauche; }
+:active-view-transition-type(entrer)::view-transition-old(page) { animation-name: page-reculer; }
+:active-view-transition-type(entrer)::view-transition-new(page) { animation-name: page-avancer; }
+:active-view-transition-type(sortir)::view-transition-old(page) { animation-name: page-partir-bas; }
+:active-view-transition-type(sortir)::view-transition-new(page) { animation-name: page-revenir; }
+
+@keyframes page-partir { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes page-venir { from { opacity: 0; transform: translateY(14px); } }
+@keyframes page-partir-gauche { to { opacity: 0; transform: translateX(-28px); } }
+@keyframes page-venir-droite { from { opacity: 0; transform: translateX(36px); } }
+@keyframes page-partir-droite { to { opacity: 0; transform: translateX(28px); } }
+@keyframes page-venir-gauche { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes page-reculer { to { opacity: 0; transform: scale(.97); } }
+@keyframes page-avancer { from { opacity: 0; transform: translateY(24px) scale(1.01); } }
+@keyframes page-partir-bas { to { opacity: 0; transform: translateY(18px); } }
+@keyframes page-revenir { from { opacity: 0; transform: scale(.98); } }
+
+/* ---------- La pastille du menu ----------
+   Une seule pastille sombre glisse d'un onglet à l'autre dès qu'on touche, avant même que la page arrive.
+   Sans JavaScript (.onglets--pret absent), l'onglet courant garde son fond comme avant. */
+@media (max-width: 1100px) and (min-width: 721px) { .onglets { position: relative; } }
+.onglets a { position: relative; z-index: 1; }
+.onglets__pastille {
+    position: absolute; left: 0; top: 0; z-index: 0; width: var(--l, 0); height: var(--h, 0); translate: var(--x, 0) var(--y, 0);
+    border-radius: 40px; background: var(--nuit); opacity: 0; scale: .85; pointer-events: none;
+    transition: translate .42s var(--souple), width .42s var(--souple), height .42s var(--souple), opacity .2s, scale .3s var(--souple);
+}
+.onglets__pastille--la { opacity: 1; scale: 1; }
+.onglets__pastille--sans-elan { transition: none; }
+.onglets--pret a[aria-current] { background: transparent; }
+.onglets--pret a { transition: color .3s .05s, transform .2s var(--souple); }
+/* Pendant le changement, la couleur suit la pastille, pas la page encore affichée. */
+.onglets--change a[aria-current]:not(.onglet--vise) { color: var(--texte-2); }
+.onglets--change a.onglet--vise { color: #fff; }
+.onglets--pret a:hover:not([aria-current], .onglet--vise) { background: var(--creme); }
+.onglets--change a.onglet--vise:hover { background: transparent; }
+
+/* ---------- Barre de chargement ---------- */
+.chargement {
+    position: fixed; left: 0; top: 0; z-index: 60; width: 100%; height: 3px; pointer-events: none;
+    background: linear-gradient(90deg, var(--orange), #ff9a6b); box-shadow: 0 0 10px #ef562d99;
+    transform: scaleX(0); transform-origin: left; opacity: 0; view-transition-name: chargement;
+}
+/* Elle avance vite puis ralentit : elle ne finit jamais avant que la page arrive. */
+.chargement--va { opacity: 1; transform: scaleX(.92); transition: transform 8s cubic-bezier(.08, .8, .2, 1), opacity .15s; }
+html:has(.chargement--va) { cursor: progress; }
+
+/* ---------- Images en fondu ---------- */
+.fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { opacity: 0; }
+.fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img).est-charge { opacity: 1; }
+.fondu-images img.album__photo { transition: transform .45s var(--souple), opacity .45s ease-out; }
+.fondu-images :is(.nouveautes img, .souvenirs img) { transition: opacity .4s ease-out; }
+/* En attendant Mes photos, un reflet passe sur la case. */
+.souvenirs li { isolation: isolate; }
+.souvenirs li:has(img:not(.est-charge))::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(100deg, transparent 30%, #ffffff8c 50%, transparent 70%) var(--creme-fonce);
+    background-size: 250% 100%; animation: fluidite-reflet 1.3s linear infinite;
+}
+@keyframes fluidite-reflet { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+/* ---------- Mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .onglets__pastille, .onglets--pret a, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { transition: none; }
+    .chargement--va { transition: opacity .15s; transform: scaleX(.6); }
+    .souvenirs li::after { animation: none; }
+}

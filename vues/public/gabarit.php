@@ -11,9 +11,18 @@
     <link rel="preload" href="<?= $v->url('/assets/fonts/inter-800.woff2') ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= $v->asset('css/base.css') ?>">
     <link rel="stylesheet" href="<?= $v->asset('css/public.css') ?>">
+    <link rel="stylesheet" href="<?= $v->asset('css/fluidite.css') ?>">
     <link rel="expect" href="#contenu" blocking="render">
     <script type="module" blocking="render" src="<?= $v->asset('js/public/transitions.js') ?>"></script>
     <script type="module" src="<?= $v->asset('js/public/menus.js') ?>"></script>
+    <script type="module" src="<?= $v->asset('js/public/fluidite.js') ?>"></script>
+    <?php // Une page se prépare dès qu'on pointe son lien : la navigation paraît instantanée. Les événements sont même affichés d'avance. ?>
+    <script type="speculationrules">
+    {
+        "prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"selector_matches": "[download], .moi__equipe, [data-sans-avance]"}}]}, "eagerness": "moderate"}],
+        "prerender": [{"where": {"selector_matches": ".albums a, .nouveautes a, .trouve__titre"}, "eagerness": "moderate"}]
+    }
+    </script>
     <?php if (isset($script)): ?><script type="module" src="<?= $v->asset("js/public/$script.js") ?>"></script><?php endif ?>
 </head>
 <?php
@@ -32,6 +41,7 @@ $onglets = [
 <header class="entete">
     <a class="logo" href="<?= $v->url('/') ?>" aria-label="ESMA Photos, accueil"><img src="<?= $v->asset('img/icone-esma.svg') ?>" width="30" height="30" alt=""> ESMA <span>Photos</span></a>
     <nav class="onglets" aria-label="Menu principal">
+        <span class="onglets__pastille" aria-hidden="true"></span>
         <?php foreach ($onglets as $cle => [$chemin, $nom, $icone, $ou]): ?>
             <a class="onglet <?= $ou !== '' ? "onglet--$ou" : '' ?>" href="<?= $v->url($chemin) ?>"<?= $rubrique === $cle ? ' aria-current="page"' : '' ?>><?= $v->icone($icone) ?><span><?= $nom ?></span><?php if ($cle === 'nouveautes'): ?><i class="point" data-point hidden></i><?php endif ?></a>
         <?php endforeach ?>
