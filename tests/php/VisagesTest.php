@@ -146,6 +146,10 @@ final class VisagesTest extends CasAvecBase
         }
         $csp = $this->obtenir('/me-retrouver')->entetes['Content-Security-Policy'];
         self::assertStringContainsString("'wasm-unsafe-eval'", $csp);
+        // MediaPipe tente d'envoyer des statistiques à Google : la page ne doit pouvoir parler qu'à notre serveur.
+        self::assertStringContainsString("default-src 'self';", $csp);
+        self::assertStringNotContainsString('connect-src', $csp);
+        self::assertStringNotContainsString('http', $csp);
         self::assertStringNotContainsString("'wasm-unsafe-eval'", $this->obtenir('/')->entetes['Content-Security-Policy']);
 
         $retrait = (string) $this->obtenir('/me-retrouver/ne-plus-apparaitre')->corps;
