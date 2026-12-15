@@ -77,9 +77,15 @@ function lancer() {
         suivant.etat = 'envoi';
         envoyer(suivant)
             .catch((erreur) => {
+                if (erreur.sessionPerdue) return perdreSession(suivant);
+                // Refusée pour de bon (fausse photo, par exemple) : la renvoyer n'y changerait rien.
+                if (erreur.statut === 422) {
+                    fichiers.splice(fichiers.indexOf(suivant), 1);
+                    ignores.push({ nom: suivant.fichier.name, raison: erreur.message });
+                    return afficherIgnores();
+                }
                 suivant.etat = 'echec';
                 suivant.erreur = erreur.message;
-                if (erreur.sessionPerdue) perdreSession(suivant);
             })
             .finally(() => { actifs--; lancer(); afficher(); });
     }
@@ -196,7 +202,13 @@ const FINIS = ['termine', 'deja_la'];
 const PRIORITE = { envoi: 0, echec: 1, file: 3, termine: 2, deja_la: 2 };
 
 function dessiner() {
-    if (fichiers.length === 0) return;
+    if (fichiers.length === 0) {
+        for (const nom of ['global', 'voir-tout']) $(nom).hidden = true;
+        $('fichiers').replaceChildren();
+        $('fichiers-vide').hidden = false;
+        $('compte').textContent = 'aucun pour l’instant';
+        return;
+    }
     const faits = fichiers.filter((f) => FINIS.includes(f.etat)).length;
     const echecs = fichiers.filter((f) => f.etat === 'echec').length;
     const total = fichiers.reduce((s, f) => s + f.fichier.size, 0);

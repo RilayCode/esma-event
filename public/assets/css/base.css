@@ -98,7 +98,7 @@ summary::-webkit-details-marker { display: none; }
 .dossier__texte { position: absolute; left: calc(20.9 * var(--u)); right: calc(20.9 * var(--u)); top: calc(196.9 * var(--u)); color: #fff; }
 .dossier__texte strong { display: block; font-size: max(14px, calc(17.4 * var(--u))); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dossier__texte small { display: block; margin-top: calc(6 * var(--u)); font-size: max(11px, calc(11.3 * var(--u))); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dossier__scene:has(.statut) .dossier__texte small { margin-right: calc(88 * var(--u)); }
+.dossier__scene:has(.statut) .dossier__texte small { margin-right: calc(80 * var(--u)); }
 .dossier .statut { position: absolute; right: calc(4 * var(--u)); top: calc(213.4 * var(--u)); padding: calc(4.4 * var(--u)) calc(10.5 * var(--u)) calc(4.4 * var(--u)) calc(8.7 * var(--u)); font-size: max(11px, calc(11.3 * var(--u))); }
 a:hover .dossier__photo--1 { transform: translate(-4%, -7%) rotate(-3deg); }
 a:hover .dossier__photo--2 { transform: translateY(-10%); }

@@ -74,7 +74,7 @@ h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spac
 .puce:is([aria-pressed=true], [aria-current]) b { background: var(--orange); color: #fff; }
 .puce--liste { margin-left: auto; padding-right: 17px; max-width: 100%; cursor: pointer; }
 
-.dossiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 32px 28px; }
+.dossiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 32px 28px; }
 .carte-dossier { position: relative; display: block; border-radius: 12px; animation: arriver .5s var(--souple) backwards; }
 .carte-dossier:nth-child(2) { animation-delay: .04s; }
 .carte-dossier:nth-child(3) { animation-delay: .08s; }

@@ -1,5 +1,6 @@
 <div class="ciel-nuages" aria-hidden="true">
     <?php for ($i = 0; $i <= 6; $i++): ?><img class="nuage nuage--<?= $i ?>" src="<?= $v->asset("img/connexion/nuage-$i.svg") ?>" alt=""><?php endfor ?>
+    <img class="nuage nuage--1b" src="<?= $v->asset('img/connexion/nuage-1.svg') ?>" alt="">
 </div>
 <main class="connexion">
     <section class="connexion__affiche" aria-hidden="true">
@@ -15,7 +16,7 @@
             <p class="discret">Connecte-toi à l’espace admin pour publier les photos des événements.</p>
             <?php if ($erreur !== null): ?><p class="alerte" role="alert"><?= $v->e($erreur) ?></p><?php endif ?>
             <label class="champ"><span>Email</span>
-                <input type="email" name="email" value="<?= $v->e($email) ?>" autocomplete="username" required <?= $email === '' ? 'autofocus' : '' ?>>
+                <input type="email" name="email" placeholder="prenom.nom@esma.ci" value="<?= $v->e($email) ?>" autocomplete="username" required <?= $email === '' ? 'autofocus' : '' ?>>
             </label>
             <label class="champ"><span>Mot de passe</span>
                 <input type="password" name="mot_de_passe" autocomplete="current-password" required <?= $email !== '' ? 'autofocus' : '' ?>>
