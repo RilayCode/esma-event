@@ -7,8 +7,8 @@ $retrait = $mode === 'retrait';
 $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouver/api/recherche');
 ?>
 <link rel="stylesheet" href="<?= $v->asset('css/visage.css') ?>">
-<div class="moi<?= $retrait ? ' moi--retrait' : '' ?>" data-moi data-mode="<?= $mode ?>" data-api="<?= $api ?>" data-csrf="<?= $v->e(\EsmaPhotos\Csrf::jeton()) ?>"<?= $evenement ? ' data-evenement="' . $v->e($evenement['slug']) . '"' : '' ?>>
-    <a class="retour moi__retour" href="<?= $v->url($retrait ? '/vie-privee' : '/') ?>"><?= $v->icone('public/chevron-bas') ?><span><?= $retrait ? 'Vie privée' : 'Tous les événements' ?></span></a>
+<div class="visage<?= $retrait ? ' visage--retrait' : '' ?>" data-visage data-mode="<?= $mode ?>" data-api="<?= $api ?>" data-csrf="<?= $v->e(\EsmaPhotos\Csrf::jeton()) ?>"<?= $evenement ? ' data-evenement="' . $v->e($evenement['slug']) . '"' : '' ?>>
+    <a class="retour visage__retour" href="<?= $v->url($retrait ? '/vie-privee' : '/') ?>"><?= $v->icone('public/chevron-bas') ?><span><?= $retrait ? 'Vie privée' : 'Tous les événements' ?></span></a>
 
     <?php if (!$active): ?>
         <section class="message">
@@ -19,7 +19,7 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
         </section>
     <?php else: ?>
 
-    <section class="moi__selfie" data-etape-selfie>
+    <section class="visage__selfie" data-etape-selfie>
         <div class="camera" data-camera data-etat="attente">
             <video class="camera__video" data-video playsinline muted aria-hidden="true"></video>
             <img class="camera__fige" data-fige alt="">
@@ -44,10 +44,10 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
             <span class="camera__flash"></span>
         </div>
 
-        <div class="moi__texte">
-            <p class="surtitre surtitre--orange moi__surtitre"><?= $retrait ? 'Vie privée' : 'Recherche par visage' ?></p>
+        <div class="visage__texte">
+            <p class="surtitre surtitre--orange visage__surtitre"><?= $retrait ? 'Vie privée' : 'Recherche par visage' ?></p>
             <h1><?= $retrait ? 'Ne plus apparaître' : 'Me retrouver' ?></h1>
-            <p class="moi__chapo">
+            <p class="visage__chapo">
                 <?php if ($retrait): ?>
                     Prends un selfie : on efface ton visage de toutes les photos, et les prochaines ne te feront plus ressortir.
                 <?php else: ?>
@@ -56,36 +56,36 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
             </p>
 
             <?php if (!$retrait && $evenement): ?>
-                <p class="moi__libelle">Chercher dans</p>
-                <div class="moi__portee" role="radiogroup" aria-label="Chercher dans">
+                <p class="visage__libelle">Chercher dans</p>
+                <div class="visage__portee" role="radiogroup" aria-label="Chercher dans">
                     <button type="button" class="puce" role="radio" aria-checked="false" data-portee="">Tout l’espace</button>
                     <button type="button" class="puce" role="radio" aria-checked="true" data-portee="<?= $v->e($evenement['slug']) ?>"><?= $v->e($evenement['titre']) ?></button>
                 </div>
             <?php endif ?>
 
             <?php if ($retrait): ?>
-                <label class="moi__accord">
+                <label class="visage__accord">
                     <input type="checkbox" data-accord>
                     <span>J’accepte que l’école garde une <b>empreinte</b> de mon visage (des nombres, pas la photo), seulement pour m’exclure des prochaines photos.</span>
                 </label>
             <?php endif ?>
 
-            <div class="moi__actions">
-                <button class="bouton moi__declencheur" type="button" data-declencher><span class="moi__rond" aria-hidden="true"></span><span data-libelle>Prendre le selfie</span></button>
-                <label class="moi__importer"><input type="file" accept="image/*" data-importer><span class="moi__importer-texte">Pas de caméra ? Importer une photo</span><span class="moi__importer-texte--large">Pas de webcam ? Importer une photo</span></label>
+            <div class="visage__actions">
+                <button class="bouton visage__declencheur" type="button" data-declencher><span class="visage__rond" aria-hidden="true"></span><span data-libelle>Prendre le selfie</span></button>
+                <label class="visage__importer"><input type="file" accept="image/*" data-importer><span class="visage__importer-texte">Pas de caméra ? Importer une photo</span><span class="visage__importer-texte--large">Pas de webcam ? Importer une photo</span></label>
             </div>
 
-            <p class="moi__cadenas"><span aria-hidden="true">🔒</span> Ton selfie n’est jamais enregistré.</p>
-            <div class="moi__assurance">
-                <img class="moi__nuage" src="<?= $v->asset('img/visage/nuage.svg') ?>" alt="" width="160" height="65">
-                <p class="moi__assurance-titre"><span aria-hidden="true">🔒</span> Ton selfie n’est jamais enregistré.</p>
+            <p class="visage__cadenas"><span aria-hidden="true">🔒</span> Ton selfie n’est jamais enregistré.</p>
+            <div class="visage__assurance">
+                <img class="visage__nuage" src="<?= $v->asset('img/visage/nuage.svg') ?>" alt="" width="160" height="65">
+                <p class="visage__assurance-titre"><span aria-hidden="true">🔒</span> Ton selfie n’est jamais enregistré.</p>
                 <p>Il sert uniquement à cette recherche, puis il est effacé. Aucune autre entreprise ne le reçoit.</p>
                 <a class="lien-orange" href="<?= $v->url('/vie-privee') ?>">En savoir plus sur la vie privée →</a>
             </div>
         </div>
     </section>
 
-    <section class="moi__issue" data-issue hidden aria-live="polite"></section>
+    <section class="visage__issue" data-issue hidden aria-live="polite"></section>
 
     <?php // Les morceaux que le JavaScript assemble : tous les textes restent ici. ?>
     <template data-modele="resultats">

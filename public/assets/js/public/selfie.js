@@ -9,7 +9,7 @@ import {
     apercu, carteErreur, conseil, details, luminance, mouvement, reduire, resume, sansPrefixe, texteRetrait,
 } from './selfie-outils.js';
 
-const racine = document.querySelector('[data-moi]');
+const racine = document.querySelector('[data-visage]');
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, calme ? Math.min(ms, 60) : ms));
 
@@ -88,7 +88,7 @@ if (racine) {
         etat('refus');
         $('[data-invitation] b').textContent = 'Pas de caméra';
         $('[data-invitation] small').textContent = texte;
-        racine.querySelector('.moi__importer').classList.add('moi__importer--avant');
+        racine.querySelector('.visage__importer').classList.add('visage__importer--avant');
     }
 
     /** Une petite image du centre, pour mesurer la lumière et le mouvement sans tout analyser. */

@@ -1,23 +1,23 @@
 /* « Me retrouver » et « Ne plus apparaître », d'après les maquettes Selfie, Résultats, Erreurs (mobile)
    et Me retrouver (ordinateur). Chargé par la vue elle-même : le gabarit commun n'est pas modifié. */
 
-.moi { --ovale-l: 170px; --ovale-h: 220px; padding: 8px 0 80px; }
-.moi__retour { margin-bottom: 18px; }
+.visage { --ovale-l: 170px; --ovale-h: 220px; padding: 8px 0 80px; }
+.visage__retour { margin-bottom: 18px; }
 
 /* ---------- Étape du selfie ---------- */
 
 /* Sur téléphone, le titre passe au-dessus de la caméra : le bloc de texte s'efface et ses enfants se rangent un par un. */
-.moi__selfie { display: flex; flex-direction: column; gap: 14px; }
-.moi__texte { display: contents; }
-.moi__surtitre, .moi__assurance, .moi__importer-texte--large, .moi__chapo span { display: none; }
-.moi h1 { order: 1; font-size: 34px; }
-.moi__chapo { order: 2; margin-top: -4px; font-size: 15px; color: var(--texte-2); }
+.visage__selfie { display: flex; flex-direction: column; gap: 14px; }
+.visage__texte { display: contents; }
+.visage__surtitre, .visage__assurance, .visage__importer-texte--large, .visage__chapo span { display: none; }
+.visage h1 { order: 1; font-size: 34px; }
+.visage__chapo { order: 2; margin-top: -4px; font-size: 15px; color: var(--texte-2); }
 .camera { order: 3; }
-.moi__libelle { order: 4; margin-top: 6px; font-size: 13px; font-weight: 700; }
-.moi__portee { order: 5; display: flex; flex-wrap: wrap; gap: 8px; }
-.moi__accord { order: 4; }
-.moi__actions { order: 6; display: grid; justify-items: center; gap: 14px; margin-top: 8px; }
-.moi__cadenas { order: 7; text-align: center; font-size: 13px; color: var(--texte-2); }
+.visage__libelle { order: 4; margin-top: 6px; font-size: 13px; font-weight: 700; }
+.visage__portee { order: 5; display: flex; flex-wrap: wrap; gap: 8px; }
+.visage__accord { order: 4; }
+.visage__actions { order: 6; display: grid; justify-items: center; gap: 14px; margin-top: 8px; }
+.visage__cadenas { order: 7; text-align: center; font-size: 13px; color: var(--texte-2); }
 
 .puce {
     display: inline-flex; align-items: center; min-height: 38px; padding: 8px 16px; border-radius: 999px;
@@ -30,21 +30,21 @@
 .puce--creme { min-height: 30px; padding: 4px 12px; background: var(--creme); box-shadow: none; font-size: 13px; }
 .puce--creme:hover { background: var(--creme-fonce); }
 
-.moi__declencheur {
+.visage__declencheur {
     width: 100%; min-height: 58px; border-radius: 29px; font-size: 16px; gap: 12px;
     box-shadow: 0 10px 22px #ed5c294d;
 }
-.moi__rond { width: 22px; height: 22px; border: 3px solid #fff; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--orange), inset 0 0 0 8px #fff; }
-.moi__importer { position: relative; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--nuit); text-decoration: underline; text-underline-offset: 3px; }
-.moi__importer input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.moi__importer:has(input:disabled) { opacity: .4; cursor: not-allowed; }
-.moi__importer:focus-within { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+.visage__rond { width: 22px; height: 22px; border: 3px solid #fff; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--orange), inset 0 0 0 8px #fff; }
+.visage__importer { position: relative; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--nuit); text-decoration: underline; text-underline-offset: 3px; }
+.visage__importer input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.visage__importer:has(input:disabled) { opacity: .4; cursor: not-allowed; }
+.visage__importer:focus-within { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
 /* Sans caméra, l'import devient l'action principale. */
-.moi__importer--avant { order: -1; padding: 14px 22px; border-radius: 999px; background: var(--nuit); color: #fff; text-decoration: none; }
+.visage__importer--avant { order: -1; padding: 14px 22px; border-radius: 999px; background: var(--nuit); color: #fff; text-decoration: none; }
 
-.moi__accord { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 20px; background: #fff; font-size: 14px; color: var(--texte-2); cursor: pointer; }
-.moi__accord input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--orange); }
-.moi__accord b { color: var(--nuit); }
+.visage__accord { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 20px; background: #fff; font-size: 14px; color: var(--texte-2); cursor: pointer; }
+.visage__accord input { flex: none; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--orange); }
+.visage__accord b { color: var(--nuit); }
 
 /* ---------- La caméra ---------- */
 
@@ -68,7 +68,7 @@
 .camera__loupe::after { content: ""; position: absolute; inset: 9px; background: #fff; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
 .camera:not([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .camera__invitation { opacity: 0; transform: scale(.9); pointer-events: none; }
 .camera[data-etat="ouverture"] .camera__invitation { opacity: .6; }
-.camera[data-etat="ouverture"] .camera__loupe { animation: moi-battre 1s ease-in-out infinite; }
+.camera[data-etat="ouverture"] .camera__loupe { animation: visage-battre 1s ease-in-out infinite; }
 
 /* L'ovale : le pointillé de la maquette, et par-dessus le tracé qui se remplit pendant la prise. */
 .camera__ovale { position: absolute; inset: 0; margin: auto; width: var(--ovale-l); height: var(--ovale-h); pointer-events: none; transition: transform .5s var(--souple), opacity .4s; }
@@ -76,7 +76,7 @@
 /* Hors de l'ovale, l'image s'assombrit : le regard va au visage. */
 .camera__ovale::before { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 100vmax #0e1526; opacity: 0; transition: opacity .5s; }
 .camera:is([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .camera__ovale { opacity: .35; }
-.camera[data-etat="active"] .camera__ovale { animation: moi-respirer 3.2s ease-in-out infinite; }
+.camera[data-etat="active"] .camera__ovale { animation: visage-respirer 3.2s ease-in-out infinite; }
 .camera:is([data-etat="cadrage"], [data-etat="capture"]) .camera__ovale::before { opacity: .35; }
 .camera:is([data-etat="analyse"], [data-etat="trouve"]) .camera__ovale::before { opacity: .62; }
 
@@ -84,7 +84,7 @@
 .camera__tiers:nth-child(2) { stroke-dashoffset: -1; }
 .camera__tiers:nth-child(3) { stroke-dashoffset: -2; }
 .camera__tiers.fait { stroke-dasharray: 1 2; }
-.camera[data-etat="analyse"] svg { animation: moi-lueur 1.4s ease-in-out infinite; }
+.camera[data-etat="analyse"] svg { animation: visage-lueur 1.4s ease-in-out infinite; }
 .camera[data-etat="trouve"] .camera__tiers { stroke: var(--vert); }
 .camera[data-etat="trouve"] .camera__ovale { transform: scale(1.06); }
 
@@ -96,7 +96,7 @@
     transform: translateY(-100%);
 }
 .camera[data-etat="analyse"] .camera__balayage { opacity: 1; }
-.camera[data-etat="analyse"] .camera__balayage::before { animation: moi-balayer 1.5s cubic-bezier(.45, 0, .55, 1) infinite; }
+.camera[data-etat="analyse"] .camera__balayage::before { animation: visage-balayer 1.5s cubic-bezier(.45, 0, .55, 1) infinite; }
 
 .pastille {
     position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
@@ -105,36 +105,36 @@
 }
 .pastille--sombre { background: #00000073; color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .camera__direct { top: 16px; left: 16px; }
-.camera__direct i { width: 8px; height: 8px; border-radius: 50%; background: var(--vert); animation: moi-battre 1.6s ease-in-out infinite; }
+.camera__direct i { width: 8px; height: 8px; border-radius: 50%; background: var(--vert); animation: visage-battre 1.6s ease-in-out infinite; }
 .camera__conseil { bottom: 16px; left: 50%; translate: -50% 0; }
 .camera[data-avis="sombre"] .camera__conseil { background: #ef562dd9; }
 .camera:not([data-etat="active"], [data-etat="cadrage"], [data-etat="capture"]) .camera__direct { opacity: 0; transform: translateY(-6px); }
 .camera:is([data-etat="attente"], [data-etat="refus"], [data-etat="ouverture"]) .camera__conseil { opacity: 0; transform: translateY(6px); }
-.camera[data-etat="analyse"] .camera__conseil::after { content: ""; width: 14px; height: 14px; border: 2px solid #ffffff59; border-top-color: #fff; border-radius: 50%; animation: moi-tourner .8s linear infinite; }
+.camera[data-etat="analyse"] .camera__conseil::after { content: ""; width: 14px; height: 14px; border: 2px solid #ffffff59; border-top-color: #fff; border-radius: 50%; animation: visage-tourner .8s linear infinite; }
 
 .camera__flash { position: absolute; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
 
-@keyframes moi-respirer { 50% { transform: scale(1.025); } }
-@keyframes moi-battre { 50% { opacity: .35; } }
-@keyframes moi-lueur { 50% { filter: drop-shadow(0 0 10px #ef562dcc); } }
-@keyframes moi-balayer { to { transform: translateY(300%); } }
-@keyframes moi-tourner { to { rotate: 1turn; } }
-@keyframes moi-arriver { from { opacity: 0; transform: translateY(18px); } }
-@keyframes moi-apparaitre { from { opacity: 0; } }
+@keyframes visage-respirer { 50% { transform: scale(1.025); } }
+@keyframes visage-battre { 50% { opacity: .35; } }
+@keyframes visage-lueur { 50% { filter: drop-shadow(0 0 10px #ef562dcc); } }
+@keyframes visage-balayer { to { transform: translateY(300%); } }
+@keyframes visage-tourner { to { rotate: 1turn; } }
+@keyframes visage-arriver { from { opacity: 0; transform: translateY(18px); } }
+@keyframes visage-apparaitre { from { opacity: 0; } }
 
 /* ---------- Résultats ---------- */
 
-.moi__issue { animation: moi-arriver .45s var(--souple); }
+.visage__issue { animation: visage-arriver .45s var(--souple); }
 .resultats__tete { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 22px; }
 .resultats__titre { margin: 6px 0 8px; font-size: 30px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; outline: none; }
 .resultats__sous-titre { font-size: 14px; color: var(--texte-2); }
 .resultats__refaire { font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.resultats__selfie { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; transform: scaleX(-1); box-shadow: 0 0 0 3px #fff, 0 6px 16px #0d143326; animation: moi-arriver .5s .1s var(--souple) backwards; }
+.resultats__selfie { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; transform: scaleX(-1); box-shadow: 0 0 0 3px #fff, 0 6px 16px #0d143326; animation: visage-arriver .5s .1s var(--souple) backwards; }
 
 .resultats__evenements { display: grid; gap: 14px; }
 .trouve, .resultats__possibles {
     padding: 18px; border-radius: 26px; background: #fff; box-shadow: 0 6px 16px #0d14330f;
-    animation: moi-arriver .5s calc(var(--rang, 0) * 90ms + 120ms) var(--souple) backwards;
+    animation: visage-arriver .5s calc(var(--rang, 0) * 90ms + 120ms) var(--souple) backwards;
 }
 .trouve { --barre: var(--nuit); }
 .trouve:nth-child(3n + 2) { --barre: var(--orange); }
@@ -162,8 +162,8 @@
 /* ---------- Cartes d'erreur et de fin ---------- */
 
 .cas { display: grid; justify-items: start; gap: 8px; padding: 22px; border-radius: 26px; background: #fff; box-shadow: 0 6px 16px #0d14330f; }
-.cas--seul, .moi__issue > .cas { max-width: 560px; }
-.cas__pastille { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; font-size: 18px; font-weight: 800; animation: moi-pop .5s .15s var(--souple) backwards; }
+.cas--seul, .visage__issue > .cas { max-width: 560px; }
+.cas__pastille { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; font-size: 18px; font-weight: 800; animation: visage-pop .5s .15s var(--souple) backwards; }
 .cas__pastille--orange { background: var(--orange-clair); color: var(--orange); }
 .cas__pastille--ciel { background: var(--ciel); color: var(--nuit); }
 .cas__pastille--creme { background: var(--creme-fonce); color: var(--nuit); }
@@ -172,33 +172,33 @@
 .cas__titre { font-size: 20px; letter-spacing: -.02em; outline: none; }
 .cas__texte { font-size: 15px; color: var(--texte-2); }
 .cas__bouton { margin-top: 8px; }
-@keyframes moi-pop { from { opacity: 0; scale: .6; } }
+@keyframes visage-pop { from { opacity: 0; scale: .6; } }
 
 /* ---------- Ordinateur ---------- */
 
 @media (min-width: 721px) {
-    .moi { --ovale-l: 280px; --ovale-h: 360px; padding-top: 14px; }
-    .moi__selfie { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 560px); justify-content: space-between; align-items: center; gap: 48px; }
+    .visage { --ovale-l: 280px; --ovale-h: 360px; padding-top: 14px; }
+    .visage__selfie { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 560px); justify-content: space-between; align-items: center; gap: 48px; }
     .camera { order: 0; aspect-ratio: 620 / 700; max-height: calc(100dvh - 180px); border-radius: 40px; }
-    .moi__texte { display: grid; justify-items: start; gap: 18px; }
-    .moi__texte > * { order: 0; }
-    .moi__surtitre { display: block; }
-    .moi h1 { margin-top: -6px; font-size: clamp(48px, 5vw, 64px); }
-    .moi__chapo { margin: 0; font-size: 17px; }
-    .moi__chapo span { display: inline; }
-    .moi__libelle { margin: 6px 0 -8px; }
-    .moi__actions { justify-items: start; grid-auto-flow: column; align-items: center; gap: 24px; margin-top: 6px; }
-    .moi__declencheur { width: auto; padding-inline: 30px; }
-    .moi__importer-texte { display: none; }
-    .moi__importer-texte--large { display: inline; }
-    .moi__cadenas { display: none; }
-    .moi__assurance { position: relative; display: grid; gap: 6px; width: 100%; margin-top: 18px; padding: 24px 28px; overflow: hidden; border-radius: 28px; background: var(--ciel); font-size: 15px; color: var(--texte-2); }
-    .moi__assurance-titre { color: var(--nuit); font-size: 16px; font-weight: 700; }
-    .moi__assurance a { justify-self: start; margin-top: 4px; }
-    .moi__nuage { position: absolute; right: -20px; top: -14px; width: 160px; height: auto; opacity: .9; pointer-events: none; }
-    .moi__assurance > :not(.moi__nuage) { position: relative; max-width: 420px; }
+    .visage__texte { display: grid; justify-items: start; gap: 18px; }
+    .visage__texte > * { order: 0; }
+    .visage__surtitre { display: block; }
+    .visage h1 { margin-top: -6px; font-size: clamp(48px, 5vw, 64px); }
+    .visage__chapo { margin: 0; font-size: 17px; }
+    .visage__chapo span { display: inline; }
+    .visage__libelle { margin: 6px 0 -8px; }
+    .visage__actions { justify-items: start; grid-auto-flow: column; align-items: center; gap: 24px; margin-top: 6px; }
+    .visage__declencheur { width: auto; padding-inline: 30px; }
+    .visage__importer-texte { display: none; }
+    .visage__importer-texte--large { display: inline; }
+    .visage__cadenas { display: none; }
+    .visage__assurance { position: relative; display: grid; gap: 6px; width: 100%; margin-top: 18px; padding: 24px 28px; overflow: hidden; border-radius: 28px; background: var(--ciel); font-size: 15px; color: var(--texte-2); }
+    .visage__assurance-titre { color: var(--nuit); font-size: 16px; font-weight: 700; }
+    .visage__assurance a { justify-self: start; margin-top: 4px; }
+    .visage__nuage { position: absolute; right: -20px; top: -14px; width: 160px; height: auto; opacity: .9; pointer-events: none; }
+    .visage__assurance > :not(.visage__nuage) { position: relative; max-width: 420px; }
 
-    .moi__issue { max-width: 1000px; }
+    .visage__issue { max-width: 1000px; }
     .resultats__titre { font-size: 44px; }
     .resultats__selfie { width: 72px; height: 72px; }
     .resultats__evenements { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
@@ -207,5 +207,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .moi *, .moi *::before, .moi *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .visage *, .visage *::before, .visage *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
