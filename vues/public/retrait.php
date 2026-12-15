@@ -1,0 +1,24 @@
+<?php $retour = $v->url('/evenements/' . $photo['slug']) ?>
+<section class="retrait">
+    <div class="retrait__tete">
+        <a class="retour" href="<?= $retour ?>#photo-<?= $v->e($photo['uuid']) ?>"><?= $v->icone('public/chevron-bas') ?><span>Retour à la photo</span></a>
+        <h1><?= $envoyee ? 'Demande envoyée' : 'Retirer une photo' ?></h1>
+        <p><?= $envoyee ? 'Merci. L’équipe de l’école va la regarder. Tant qu’elle n’a pas répondu, la photo reste visible.' : 'L’équipe de l’école reçoit ta demande et peut masquer la photo.' ?></p>
+        <span class="retrait__photo"><img src="<?= $v->media($photo['evenement_id'], $photo['uuid'], 'm') ?>" alt="La photo concernée"></span>
+    </div>
+    <?php if ($envoyee): ?>
+        <a class="bouton bouton--nuit bouton--haut" href="<?= $retour ?>">Revenir aux photos</a>
+    <?php else: ?>
+        <form method="post" action="<?= $v->url('/photos/' . $v->e($photo['uuid']) . '/retrait') ?>">
+            <?= $v->csrf() ?>
+            <label class="champ"><span>Pourquoi veux-tu la retirer ? (facultatif)</span>
+                <textarea name="motif" rows="4" maxlength="600" placeholder="Écris ici…"></textarea>
+            </label>
+            <label class="champ"><span>Email ou téléphone pour te prévenir (facultatif)</span>
+                <input name="contact" maxlength="190" autocomplete="email" placeholder="ex. prenom@email.com">
+            </label>
+            <label class="piege" aria-hidden="true">Laisse ce champ vide <input name="site" tabindex="-1" autocomplete="off"></label>
+            <button class="bouton bouton--nuit bouton--haut">Envoyer la demande</button>
+        </form>
+    <?php endif ?>
+</section>

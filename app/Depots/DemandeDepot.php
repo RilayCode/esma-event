@@ -19,6 +19,13 @@ final class DemandeDepot
             ->execute([$photoId, $motif, $contact]);
     }
 
+    public function enAttentePourPhoto(int $photoId): int
+    {
+        $requete = $this->pdo->prepare("SELECT COUNT(*) FROM demandes_retrait WHERE photo_id = ? AND statut = 'a_traiter'");
+        $requete->execute([$photoId]);
+        return (int) $requete->fetchColumn();
+    }
+
     public function trouver(int $id): ?array
     {
         $requete = $this->pdo->prepare('SELECT * FROM demandes_retrait WHERE id = ?');

@@ -9,5 +9,7 @@ RewriteRule ^ - [R=404,L]
 <IfModule mod_headers.c>
     Header set Cache-Control "public, max-age=31536000, immutable"
     Header set X-Content-Type-Options nosniff
+    # Les photos montrent des étudiants : elles restent hors des moteurs de recherche.
+    Header set X-Robots-Tag "noindex, noimageindex"
 </IfModule>
 AddType image/webp .webp

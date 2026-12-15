@@ -6,6 +6,7 @@ namespace EsmaPhotos;
 use EsmaPhotos\Controleurs\ConnexionControleur;
 use EsmaPhotos\Controleurs\DemandesControleur;
 use EsmaPhotos\Controleurs\EvenementsControleur;
+use EsmaPhotos\Controleurs\GalerieControleur;
 use EsmaPhotos\Controleurs\PhotosControleur;
 use EsmaPhotos\Controleurs\ReglagesControleur;
 use EsmaPhotos\Http\ErreurHttp;
@@ -38,7 +39,8 @@ final class Application
             }
             $route = $this->routeur->resoudre($requete->methode, $requete->chemin)
                 ?? throw new ErreurHttp(404, "Cette page n'existe pas.");
-            if ($requete->methode === 'POST') {
+            // Le ZIP ne fait que lire des photos publiques : il n'y a rien à protéger, et la galerie reste sans cookie.
+            if ($requete->methode === 'POST' && !str_ends_with($requete->chemin, '/zip')) {
                 Csrf::verifier($requete->jeton());
             }
             if ($reserve && !$requete->estApi()) {
@@ -71,6 +73,7 @@ final class Application
     private function routes(): Routeur
     {
         $s = $this->services;
+        $galerie = new GalerieControleur($s);
         $connexion = new ConnexionControleur($s);
         $evenements = new EvenementsControleur($s);
         $photos = new PhotosControleur($s);
@@ -78,6 +81,14 @@ final class Application
         $reglages = new ReglagesControleur($s);
 
         $r = new Routeur();
+        $r->ajouter('GET', '/', $galerie->accueil(...));
+        $r->ajouter('GET', '/evenements/{slug}', $galerie->evenement(...));
+        $r->ajouter('POST', '/evenements/{slug}/zip', $galerie->zip(...));
+        $r->ajouter('GET', '/photos/{uuid}/original', $galerie->original(...));
+        $r->ajouter('GET', '/photos/{uuid}/retrait', $galerie->formulaireRetrait(...));
+        $r->ajouter('POST', '/photos/{uuid}/retrait', $galerie->demanderRetrait(...));
+        $r->ajouter('GET', '/vie-privee', $galerie->viePrivee(...));
+
         $r->ajouter('GET', '/admin/connexion', $connexion->formulaire(...));
         $r->ajouter('POST', '/admin/connexion', $connexion->connecter(...));
         $r->ajouter('POST', '/admin/deconnexion', $connexion->deconnecter(...));

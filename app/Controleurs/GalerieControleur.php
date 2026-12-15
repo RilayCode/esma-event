@@ -1,0 +1,174 @@
+<?php
+declare(strict_types=1);
+
+namespace EsmaPhotos\Controleurs;
+
+use EsmaPhotos\Galerie\ArchiveZip;
+use EsmaPhotos\Galerie\GestionPhotos;
+use EsmaPhotos\Http\ErreurHttp;
+use EsmaPhotos\Http\Reponse;
+use EsmaPhotos\Http\Requete;
+use EsmaPhotos\Services;
+
+/** Le site des étudiants : ouvert à tous, sans compte. Seuls les événements publiés existent ici. */
+final class GalerieControleur
+{
+    public const PHOTOS_PAR_ARCHIVE = 100;
+    private const EVENEMENTS_PAR_PAGE = 8;
+    private const DEMANDES_PAR_PHOTO = 3;
+
+    public function __construct(private readonly Services $s)
+    {
+    }
+
+    public function accueil(Requete $requete): Reponse
+    {
+        $tous = $this->s->evenements->publies();
+        $ecole = $requete->texte('ecole');
+        $annee = $requete->texte('annee');
+        $choisis = array_values(array_filter($tous, static fn (array $ev): bool =>
+            ($ecole === '' || $ev['etablissement_slug'] === $ecole) && ($annee === '' || str_starts_with($ev['date_evenement'], "$annee-"))));
+        $visibles = $requete->texte('tout') === '1' ? $choisis : array_slice($choisis, 0, self::EVENEMENTS_PAR_PAGE);
+
+        $annees = array_values(array_unique(array_map(static fn (array $ev): string => substr($ev['date_evenement'], 0, 4), $tous)));
+        $ecoles = array_column($tous, 'etablissement', 'etablissement_slug');
+        asort($ecoles);
+        return $this->page('accueil', 'Événements', [
+            'rubrique' => 'evenements',
+            'evenements' => $visibles,
+            'apercus' => $this->s->evenements->apercus(array_column($visibles, 'id')),
+            'nbCaches' => count($choisis) - count($visibles),
+            'nbTotal' => count($tous),
+            'ecoles' => $ecoles,
+            'annees' => $annees,
+            'ecole' => $ecole,
+            'annee' => $annee,
+        ]);
+    }
+
+    public function evenement(Requete $requete, array $params): Reponse
+    {
+        $ev = $this->publie($params['slug']);
+        return $this->page('evenement', $ev['titre'], [
+            'rubrique' => 'evenements',
+            'script' => 'evenement',
+            'ev' => $ev,
+            'photos' => $this->s->photos->publiques($ev['id']),
+            'apercus' => $this->s->evenements->apercus([$ev['id']])[$ev['id']] ?? [],
+            'maximum' => self::PHOTOS_PAR_ARCHIVE,
+        ]);
+    }
+
+    public function viePrivee(): Reponse
+    {
+        return $this->page('vie-privee', 'Vie privée', ['rubrique' => 'vie-privee']);
+    }
+
+    public function original(Requete $requete, array $params): Reponse
+    {
+        $photo = $this->photo($params['uuid']);
+        $cle = GestionPhotos::cleOriginal($photo);
+        if (!$this->s->stockage->existe($cle)) {
+            throw new ErreurHttp(404, 'Le fichier de cette photo est introuvable. Préviens l’équipe de l’école.');
+        }
+        $stockage = $this->s->stockage;
+        return $this->telechargement(
+            self::nomFichier($photo),
+            $photo['extension'] === 'png' ? 'image/png' : 'image/jpeg',
+            $stockage->taille($cle),
+            static function () use ($stockage, $cle): void {
+                fpassthru($stockage->ouvrirLecture($cle));
+            },
+        );
+    }
+
+    /** Soit une sélection (« photos » : identifiants séparés par des virgules), soit un « lot » de cent photos. */
+    public function zip(Requete $requete, array $params): Reponse
+    {
+        $ev = $this->publie($params['slug']);
+        $photos = $this->s->photos->publiques($ev['id']);
+        $nom = "ESMA-{$ev['slug']}";
+        if (($lot = (int) $requete->texte('lot')) > 0) {
+            if (count($photos) > self::PHOTOS_PAR_ARCHIVE) {
+                $nom .= "-partie-$lot";
+            }
+            $photos = array_slice($photos, ($lot - 1) * self::PHOTOS_PAR_ARCHIVE, self::PHOTOS_PAR_ARCHIVE);
+        } else {
+            $demandees = array_filter(explode(',', $requete->texte('photos')));
+            if (count($demandees) > self::PHOTOS_PAR_ARCHIVE) {
+                throw new ErreurHttp(422, 'Choisis au plus ' . self::PHOTOS_PAR_ARCHIVE . ' photos à la fois.');
+            }
+            $photos = array_filter($photos, static fn (array $p): bool => in_array($p['uuid'], $demandees, true));
+        }
+
+        $fichiers = [];
+        foreach ($photos as $photo) {
+            $cle = GestionPhotos::cleOriginal($photo);
+            if ($this->s->stockage->existe($cle)) {
+                $fichiers[] = ['nom' => self::nomFichier($photo + ['slug' => $ev['slug']]), 'cle' => $cle, 'taille' => $this->s->stockage->taille($cle)];
+            }
+        }
+        if ($fichiers === []) {
+            throw new ErreurHttp(422, 'Aucune photo à télécharger. Reviens à l’événement et choisis-en au moins une.');
+        }
+        $archive = new ArchiveZip($this->s->stockage, $fichiers);
+        return $this->telechargement("$nom.zip", 'application/zip', $archive->taille(), $archive->ecrire(...));
+    }
+
+    public function formulaireRetrait(Requete $requete, array $params): Reponse
+    {
+        return $this->page('retrait', 'Retirer une photo', [
+            'photo' => $this->photo($params['uuid']),
+            'envoyee' => $requete->texte('envoyee') === '1',
+        ]);
+    }
+
+    public function demanderRetrait(Requete $requete, array $params): Reponse
+    {
+        $photo = $this->photo($params['uuid']);
+        // « site » est invisible à l'écran : seul un robot le remplit. Au-delà de trois demandes, l'équipe est déjà prévenue.
+        if ($requete->texte('site') === '' && $this->s->demandes->enAttentePourPhoto($photo['id']) < self::DEMANDES_PAR_PHOTO) {
+            $this->s->demandes->creer(
+                $photo['id'],
+                mb_substr($requete->texte('motif'), 0, 600) ?: null,
+                mb_substr($requete->texte('contact'), 0, 190) ?: null,
+            );
+        }
+        return Reponse::redirection($this->s->vue->url("/photos/{$photo['uuid']}/retrait?envoyee=1"));
+    }
+
+    private function page(string $vue, string $titre, array $donnees): Reponse
+    {
+        return $this->s->vue->page('public/gabarit', "public/$vue", ['titre' => $titre] + $donnees);
+    }
+
+    private function publie(string $slug): array
+    {
+        return $this->s->evenements->trouverPublie($slug) ?? throw new ErreurHttp(404, "Cet événement n'existe pas ou n'est pas encore publié.");
+    }
+
+    private function photo(string $uuid): array
+    {
+        return $this->s->photos->trouverPublique($uuid) ?? throw new ErreurHttp(404, "Cette photo n'est plus disponible.");
+    }
+
+    private static function nomFichier(array $photo): string
+    {
+        return sprintf('ESMA-%s-%03d.%s', $photo['slug'], $photo['numero'], $photo['extension']);
+    }
+
+    private function telechargement(string $nom, string $type, int $taille, \Closure $ecrire): Reponse
+    {
+        return new Reponse(200, static function () use ($ecrire): void {
+            // Un gros téléchargement sur une petite connexion peut durer bien plus que les 30 secondes habituelles.
+            set_time_limit(0);
+            $ecrire();
+        }, [
+            'Content-Type' => $type,
+            'Content-Length' => (string) $taille,
+            'Content-Disposition' => "attachment; filename=\"$nom\"",
+            'Cache-Control' => 'private, no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+}

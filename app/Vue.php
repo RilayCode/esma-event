@@ -10,6 +10,8 @@ final class Vue
 {
     private const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
+    private const MOIS_ENTIERS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
     /** @param array<string,mixed> $communs variables données à toutes les vues */
     public function __construct(private readonly string $base, private array $communs = [])
     {
@@ -87,15 +89,28 @@ final class Vue
         return '<input type="hidden" name="_csrf" value="' . $this->e(Csrf::jeton()) . '">';
     }
 
-    public function date(string $date): string
+    public function date(string $date, bool $enEntier = false): string
     {
         [$annee, $mois, $jour] = array_map('intval', explode('-', substr($date, 0, 10)));
-        return ($jour === 1 ? '1er' : $jour) . ' ' . self::MOIS[$mois - 1] . ' ' . $annee;
+        return ($jour === 1 ? '1er' : $jour) . ' ' . ($enEntier ? self::MOIS_ENTIERS : self::MOIS)[$mois - 1] . ' ' . $annee;
     }
 
     public function nombre(int $n): string
     {
         return number_format($n, 0, ',', "\u{202F}");
+    }
+
+    public function poids(int $octets): string
+    {
+        $mo = $octets / 1048576;
+        return $mo >= 1000 ? number_format($mo / 1024, 1, ',', '') . "\u{A0}Go" : ($mo >= 1 ? round($mo) . "\u{A0}Mo" : max(1, round($octets / 1024)) . "\u{A0}Ko");
+    }
+
+    /** « ESMA Plateau » → « ESMA » : le nom court écrit dans la pastille du dossier. */
+    public function sigle(string $nom): string
+    {
+        $premier = explode(' ', trim($nom))[0];
+        return mb_strlen($premier) <= 5 ? $premier : $this->initiales($nom);
     }
 
     public function pluriel(int $n, string $mot): string

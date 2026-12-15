@@ -32,6 +32,28 @@ final class PhotoDepot
         return $requete->fetch() ?: null;
     }
 
+    /** Une photo que tout le monde peut voir, avec l'événement dont elle vient. */
+    public function trouverPublique(string $uuid): ?array
+    {
+        $requete = $this->pdo->prepare(
+            "SELECT p.*, e.titre, e.slug FROM photos p JOIN evenements e ON e.id = p.evenement_id
+             WHERE p.uuid = ? AND p.statut = 'traitee' AND e.statut = 'publie'"
+        );
+        $requete->execute([$uuid]);
+        return $requete->fetch() ?: null;
+    }
+
+    /** Les photos visibles d'un événement, dans l'ordre où elles ont été prises. */
+    public function publiques(int $evenementId): array
+    {
+        $requete = $this->pdo->prepare(
+            "SELECT id, uuid, evenement_id, numero, extension, poids, largeur, hauteur, couleur_attente FROM photos
+             WHERE evenement_id = ? AND statut = 'traitee' ORDER BY date_prise IS NULL, date_prise, nom_origine, id"
+        );
+        $requete->execute([$evenementId]);
+        return $requete->fetchAll();
+    }
+
     public function existeParSha1(int $evenementId, string $sha1): bool
     {
         $requete = $this->pdo->prepare('SELECT 1 FROM photos WHERE evenement_id = ? AND sha1 = ?');

@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="300" height="228.866" viewBox="0 0 300 228.866" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Fond du dossier">
+<use xlink:href="#stroke0_0_96" fill="#CFE3F4"/>
+<use xlink:href="#stroke0_0_96" fill="black" fill-opacity="0.12"/>
+</g>
+<defs>
+<path id="stroke0_0_96" d="M0 39.5607C0 34.8634 3.80789 31.0556 8.50515 31.0556H107.836C113.599 31.0556 119.263 29.5576 124.272 26.7087L165.726 3.13376C169.337 1.07989 173.42 0 177.575 0H291.495C296.192 0 300 3.80789 300 8.50515V220.361C300 225.058 296.192 228.866 291.495 228.866H8.50516C3.80789 228.866 0 225.058 0 220.361V39.5607Z"/>
+</defs>
+</svg>

@@ -28,11 +28,22 @@ final class EvenementDepot
         return $this->lister('WHERE e.id = ?', [$id])[0] ?? null;
     }
 
+    /** Les événements que les étudiants peuvent voir : publiés, avec au moins une photo prête. */
+    public function publies(): array
+    {
+        return array_values(array_filter($this->lister("WHERE e.statut = 'publie'"), static fn (array $ev): bool => $ev['nb_traitees'] > 0));
+    }
+
+    public function trouverPublie(string $slug): ?array
+    {
+        return $this->lister("WHERE e.statut = 'publie' AND e.slug = ?", [$slug])[0] ?? null;
+    }
+
     /** Tous les événements pour l'admin, le plus récent d'abord, avec leurs compteurs. */
     public function lister(string $condition = '', array $parametres = []): array
     {
         $requete = $this->pdo->prepare(
-            "SELECT e.*, et.nom AS etablissement,
+            "SELECT e.*, et.nom AS etablissement, et.slug AS etablissement_slug,
                     COUNT(p.id) AS nb_photos,
                     COUNT(IF(p.statut = 'en_attente', 1, NULL)) AS nb_en_attente,
                     COUNT(IF(p.statut = 'traitee', 1, NULL)) AS nb_traitees,

@@ -1,0 +1,258 @@
+<?php
+declare(strict_types=1);
+
+namespace EsmaPhotos\Tests;
+
+use EsmaPhotos\Application;
+use EsmaPhotos\Csrf;
+use EsmaPhotos\Depots\EvenementDepot;
+use EsmaPhotos\Depots\PhotoDepot;
+use EsmaPhotos\Http\Reponse;
+use EsmaPhotos\Http\Requete;
+use ZipArchive;
+
+/** Ce que voit un étudiant, sans compte : l'application entière sur une base réelle. */
+final class GalerieTest extends CasAvecBase
+{
+    private Application $app;
+    private EvenementDepot $evenements;
+    private int $plateau;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app = new Application($this->pdo, ['stockage' => $this->dossier . '/stockage', 'medias' => $this->dossier . '/medias'], '');
+        $this->evenements = new EvenementDepot($this->pdo);
+        $this->plateau = $this->creerEtablissement();
+        $_SESSION = [];
+    }
+
+    private function obtenir(string $chemin, array $get = []): Reponse
+    {
+        return $this->app->traiter(new Requete('GET', $chemin, $get));
+    }
+
+    private function poster(string $chemin, array $post, ?string $jeton = null): Reponse
+    {
+        return $this->app->traiter(new Requete('POST', $chemin, [], $post, [], '', $jeton));
+    }
+
+    private function evenement(string $titre, string $date = '2026-12-12', string $statut = 'publie', ?int $etablissement = null): int
+    {
+        $id = $this->evenements->creer($etablissement ?? $this->plateau, $titre, $date, null);
+        $this->evenements->changerStatut($id, $statut);
+        return $id;
+    }
+
+    private function photo(int $ev, string $contenu = 'original', string $statut = 'traitee', ?string $prise = null): string
+    {
+        $uuid = sprintf('%08x-0000-4000-8000-%012x', random_int(0, 0xffffffff), random_int(0, 0xffffffffffff));
+        $id = (new PhotoDepot($this->pdo))->creerEnAttente($ev, $uuid, sha1($uuid), 'DSC.jpg', strlen($contenu), 'jpg');
+        $this->pdo->prepare('UPDATE photos SET statut = ?, largeur = 300, hauteur = 200, date_prise = ? WHERE id = ?')->execute([$statut, $prise, $id]);
+        $fichier = "{$this->dossier}/stockage/originaux/$ev/$uuid.jpg";
+        @mkdir(dirname($fichier), 0777, true);
+        file_put_contents($fichier, $contenu);
+        return $uuid;
+    }
+
+    private static function corps(Reponse $reponse): string
+    {
+        if (is_string($reponse->corps)) {
+            return $reponse->corps;
+        }
+        ob_start();
+        ($reponse->corps)();
+        return (string) ob_get_clean();
+    }
+
+    /** @return array<string,string> nom du fichier => contenu */
+    private function ouvrirZip(Reponse $reponse): array
+    {
+        $chemin = $this->dossier . '/archive.zip';
+        file_put_contents($chemin, self::corps($reponse));
+        self::assertSame((string) filesize($chemin), $reponse->entetes['Content-Length']);
+        $zip = new ZipArchive();
+        self::assertTrue($zip->open($chemin, ZipArchive::CHECKCONS));
+        $fichiers = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $fichiers[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
+        }
+        $zip->close();
+        return $fichiers;
+    }
+
+    public function test_accueil_montre_seulement_les_evenements_publies_avec_photos(): void
+    {
+        $this->photo($this->evenement('Gala visible'));
+        $this->photo($this->evenement('Fête en brouillon', statut: 'brouillon'));
+        $this->photo($this->evenement('Encore en traitement'), statut: 'en_attente');
+        $html = self::corps($this->obtenir('/'));
+        self::assertStringContainsString('Gala visible', $html);
+        self::assertStringContainsString('/evenements/gala-visible', $html);
+        self::assertStringNotContainsString('Fête en brouillon', $html);
+        self::assertStringNotContainsString('Encore en traitement', $html);
+    }
+
+    public function test_accueil_sans_evenement_reste_lisible(): void
+    {
+        $reponse = $this->obtenir('/');
+        self::assertSame(200, $reponse->statut);
+        self::assertStringContainsString('Les premières photos arrivent bientôt', self::corps($reponse));
+    }
+
+    public function test_accueil_filtre_par_ecole_et_par_annee(): void
+    {
+        $cocody = $this->creerEtablissement('ESMA Cocody');
+        $this->photo($this->evenement('Gala Plateau 2026'));
+        $this->photo($this->evenement('Gala Cocody 2026', etablissement: $cocody));
+        $this->photo($this->evenement('Gala Cocody 2025', '2025-06-01', etablissement: $cocody));
+        $slug = $this->pdo->query("SELECT slug FROM etablissements WHERE id = $cocody")->fetchColumn();
+        $html = self::corps($this->obtenir('/', ['ecole' => $slug, 'annee' => '2026']));
+        self::assertStringContainsString('Gala Cocody 2026', $html);
+        self::assertStringNotContainsString('Gala Plateau 2026', $html);
+        self::assertStringNotContainsString('Gala Cocody 2025', $html);
+    }
+
+    public function test_accueil_montre_huit_evenements_puis_tous(): void
+    {
+        for ($i = 1; $i <= 9; $i++) {
+            $this->photo($this->evenement("Album $i", "2026-01-0$i"));
+        }
+        self::assertStringNotContainsString('/evenements/album-1"', self::corps($this->obtenir('/')));
+        self::assertStringContainsString('/evenements/album-1"', self::corps($this->obtenir('/', ['tout' => '1'])));
+    }
+
+    public function test_page_evenement_liste_les_photos_visibles_dans_l_ordre_de_prise(): void
+    {
+        $ev = $this->evenement('Gala');
+        $tard = $this->photo($ev, prise: '2026-12-12 22:00:00');
+        $tot = $this->photo($ev, prise: '2026-12-12 19:00:00');
+        $masquee = $this->photo($ev, statut: 'masquee');
+        $attente = $this->photo($ev, statut: 'en_attente');
+        $html = self::corps($this->obtenir('/evenements/gala'));
+        self::assertLessThan(strpos($html, "data-uuid=\"$tard\""), strpos($html, "data-uuid=\"$tot\""));
+        self::assertStringNotContainsString($masquee, $html);
+        self::assertStringNotContainsString($attente, $html);
+        self::assertStringContainsString("2\u{A0}photos", $html);
+    }
+
+    public function test_evenement_en_brouillon_ou_inconnu_repond_404(): void
+    {
+        $this->photo($this->evenement('Secret', statut: 'brouillon'));
+        self::assertSame(404, $this->obtenir('/evenements/secret')->statut);
+        self::assertSame(404, $this->obtenir('/evenements/nimporte')->statut);
+    }
+
+    public function test_titre_piege_est_echappe(): void
+    {
+        $this->photo($this->evenement('<script>alert(1)</script>'));
+        self::assertStringNotContainsString('<script>alert', self::corps($this->obtenir('/')));
+        self::assertStringNotContainsString('<script>alert', self::corps($this->obtenir('/evenements/script-alert-1-script')));
+    }
+
+    public function test_telecharger_un_original(): void
+    {
+        $uuid = $this->photo($this->evenement('Gala de fin d’année'), 'les octets exacts');
+        $reponse = $this->obtenir("/photos/$uuid/original");
+        self::assertSame('les octets exacts', self::corps($reponse));
+        self::assertSame('image/jpeg', $reponse->entetes['Content-Type']);
+        self::assertSame('17', $reponse->entetes['Content-Length']);
+        self::assertSame('attachment; filename="ESMA-gala-de-fin-d-annee-001.jpg"', $reponse->entetes['Content-Disposition']);
+    }
+
+    public function test_original_masque_ou_non_publie_introuvable(): void
+    {
+        $masquee = $this->photo($this->evenement('Gala'), statut: 'masquee');
+        $brouillon = $this->photo($this->evenement('Secret', statut: 'brouillon'));
+        foreach ([$masquee, $brouillon, 'inconnu'] as $uuid) {
+            self::assertSame(404, $this->obtenir("/photos/$uuid/original")->statut);
+            self::assertSame(404, $this->obtenir("/photos/$uuid/retrait")->statut);
+        }
+    }
+
+    public function test_zip_de_la_selection(): void
+    {
+        $ev = $this->evenement('Gala');
+        $a = $this->photo($ev, 'AAAA');
+        $this->photo($ev, 'BBBB');
+        $c = $this->photo($ev, str_repeat('C', 300_000));
+        $reponse = $this->poster('/evenements/gala/zip', ['photos' => "$a,$c"]);
+        self::assertSame('attachment; filename="ESMA-gala.zip"', $reponse->entetes['Content-Disposition']);
+        self::assertSame(['ESMA-gala-001.jpg' => 'AAAA', 'ESMA-gala-003.jpg' => str_repeat('C', 300_000)], $this->ouvrirZip($reponse));
+    }
+
+    public function test_zip_ignore_les_photos_masquees_et_celles_d_un_autre_evenement(): void
+    {
+        $gala = $this->evenement('Gala');
+        $visible = $this->photo($gala, 'OK');
+        $masquee = $this->photo($gala, 'NON', 'masquee');
+        $ailleurs = $this->photo($this->evenement('Secret', statut: 'brouillon'), 'NON');
+        $fichiers = $this->ouvrirZip($this->poster('/evenements/gala/zip', ['photos' => "$visible,$masquee,$ailleurs"]));
+        self::assertSame(['OK'], array_values($fichiers));
+    }
+
+    public function test_zip_saute_un_original_absent_du_disque(): void
+    {
+        $ev = $this->evenement('Gala');
+        $a = $this->photo($ev, 'AAAA');
+        $b = $this->photo($ev, 'BBBB');
+        unlink("{$this->dossier}/stockage/originaux/$ev/$b.jpg");
+        self::assertSame(['AAAA'], array_values($this->ouvrirZip($this->poster('/evenements/gala/zip', ['photos' => "$a,$b"]))));
+    }
+
+    public function test_zip_refuse_une_selection_vide_ou_trop_grande(): void
+    {
+        $this->photo($this->evenement('Gala'));
+        self::assertSame(422, $this->poster('/evenements/gala/zip', ['photos' => ''])->statut);
+        self::assertSame(422, $this->poster('/evenements/gala/zip', ['photos' => implode(',', range(1, 101))])->statut);
+    }
+
+    public function test_tout_telecharger_par_lots_de_cent(): void
+    {
+        $ev = $this->evenement('Gala');
+        for ($i = 0; $i < 101; $i++) {
+            $this->photo($ev, "photo $i");
+        }
+        $premier = $this->poster('/evenements/gala/zip', ['lot' => '1']);
+        self::assertSame('attachment; filename="ESMA-gala-partie-1.zip"', $premier->entetes['Content-Disposition']);
+        self::assertCount(100, $this->ouvrirZip($premier));
+        self::assertCount(1, $this->ouvrirZip($this->poster('/evenements/gala/zip', ['lot' => '2'])));
+        self::assertSame(422, $this->poster('/evenements/gala/zip', ['lot' => '3'])->statut);
+    }
+
+    public function test_demander_le_retrait_d_une_photo(): void
+    {
+        $uuid = $this->photo($this->evenement('Gala'));
+        self::assertStringContainsString('Retirer une photo', self::corps($this->obtenir("/photos/$uuid/retrait")));
+        $reponse = $this->poster("/photos/$uuid/retrait", ['motif' => 'Je préfère pas', 'contact' => 'a@b.ci'], Csrf::jeton());
+        self::assertSame([303, "/photos/$uuid/retrait?envoyee=1"], [$reponse->statut, $reponse->entetes['Location']]);
+        $demande = $this->pdo->query('SELECT motif, contact, statut FROM demandes_retrait')->fetchAll();
+        self::assertSame([['motif' => 'Je préfère pas', 'contact' => 'a@b.ci', 'statut' => 'a_traiter']], $demande);
+        self::assertStringContainsString('Demande envoyée', self::corps($this->obtenir("/photos/$uuid/retrait", ['envoyee' => '1'])));
+    }
+
+    public function test_retrait_sans_jeton_refuse_et_robot_ignore(): void
+    {
+        $uuid = $this->photo($this->evenement('Gala'));
+        self::assertSame(419, $this->poster("/photos/$uuid/retrait", [])->statut);
+        self::assertSame(303, $this->poster("/photos/$uuid/retrait", ['site' => 'http://spam'], Csrf::jeton())->statut);
+        self::assertSame(0, (int) $this->pdo->query('SELECT COUNT(*) FROM demandes_retrait')->fetchColumn());
+    }
+
+    public function test_retrait_textes_trop_longs_raccourcis_et_demandes_limitees(): void
+    {
+        $uuid = $this->photo($this->evenement('Gala'));
+        for ($i = 0; $i < 5; $i++) {
+            $reponse = $this->poster("/photos/$uuid/retrait", ['motif' => str_repeat('é', 900), 'contact' => str_repeat('1', 300)], Csrf::jeton());
+            self::assertSame(303, $reponse->statut);
+        }
+        $demandes = $this->pdo->query('SELECT motif, contact FROM demandes_retrait')->fetchAll();
+        self::assertCount(3, $demandes);
+        self::assertSame([600, 190], [mb_strlen($demandes[0]['motif']), strlen($demandes[0]['contact'])]);
+    }
+
+    public function test_page_vie_privee(): void
+    {
+        self::assertStringContainsString('Tes photos, ton choix', self::corps($this->obtenir('/vie-privee')));
+    }
+}
