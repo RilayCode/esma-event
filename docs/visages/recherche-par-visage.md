@@ -100,8 +100,9 @@ Sous Windows (poste de test) : `outils/lancer-recherche-visage.bat`.
 
 **HTTPS est obligatoire** pour que les téléphones donnent accès à la caméra (sinon seul l'import de photo marche).
 
-Mémoire : environ 600 Mo pour le service (deux réseaux chargés), autant pour le travailleur pendant l'analyse.
-Temps d'analyse : environ 0,5 s par visage sur 4 cœurs ; une photo de groupe de 20 personnes prend une dizaine de secondes.
+Mémoire : environ 510 Mo pour le service (deux réseaux chargés), autant pour le travailleur pendant l'analyse.
+Temps : environ 0,16 s par visage sur 4 cœurs (deux réseaux, avec le miroir) ; une photo de groupe de
+20 personnes prend environ 4 s, et 5 000 photos d'archives quelques heures, en arrière-plan.
 
 ## Mesures et seuils
 
@@ -111,7 +112,31 @@ chaud ou froid, contraste et saturation, lissage de peau, sur- ou sous-expositio
 Jeu LFW (400 personnes, 1 362 images ; sous-groupe « peaux foncées » de 37 personnes, car c'est le public d'ESMA
 et les modèles y sont souvent moins bons) :
 
-<!-- MESURES -->
+Part des vraies paires reconnues quand on n'accepte qu'une fausse paire sur 1 000 :
+
+| Modèle | Tout le monde | Peaux foncées |
+|---|---|---|
+| AuraFace seul | 97,4 % | **86,0 %** |
+| SFace seul | 97,7 % | 97,4 % |
+| **Fusion** | **98,5 %** | **99,1 %** |
+
+À une fausse paire sur 10 000 : 92,8 % / 94,9 % / **96,9 %** (tout le monde).
+
+AuraFace seul, pourtant le plus gros réseau, décroche nettement sur les peaux foncées (sa fiche le signale) :
+c'est la raison de la fusion. Le sous-groupe ne compte que 37 personnes (114 vraies paires) : ces chiffres donnent
+une tendance, pas une garantie.
+
+Recherche complète avec les seuils retenus (fusion : sûres ≥ 0,45, possibles ≥ 0,35, expansion ≥ 0,60,
+blocage ≥ 0,33) :
+
+| | Sûres (siennes) | + Possibles | Fausses « sûres » | Fausses « possibles » |
+|---|---|---|---|---|
+| Tout le monde | 92,0 % | 5,4 % | 0,0008 % | 0,025 % |
+| Peaux foncées | 97,4 % | 1,8 % | 0,049 % | 0,39 % |
+
+Avec 15 000 visages analysés, 0,049 % de fausses « sûres » font environ 7 photos d'une autre personne par recherche
+dans le pire cas : c'est pour cela que le seuil « sûres » n'est pas plus bas. L'expansion est réglée à 0,60 et non
+plus bas : à 0,52, elle trouvait 2 points de plus mais multipliait par 4 les fausses « sûres » sur les peaux foncées.
 
 **À refaire avec de vraies photos de l'école** : un dossier par personne (le premier fichier joue le selfie),
 puis `python moteur/evaluer_visages.py --dossier photos_test/`. Ajuster ensuite `SEUILS` dans

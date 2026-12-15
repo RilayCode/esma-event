@@ -29,9 +29,13 @@ class Seuils:
 
 # Réglés avec moteur/evaluer_visages.py (voir docs/visages/recherche-par-visage.md).
 SEUILS = {
-    "auraface": Seuils(sur=0.40, possible=0.30, expansion=0.50, blocage=0.30),
-    "sface": Seuils(sur=0.45, possible=0.36, expansion=0.55, blocage=0.36),
-    "fusion": Seuils(sur=0.42, possible=0.33, expansion=0.52, blocage=0.33),
+    # Fusion, réglée sur LFW retouché (voir docs/visages/recherche-par-visage.md). Avec ces seuils :
+    # 97 % des photos d'une personne trouvées (92 % sûres), 0,0008 % de fausses « sûres » ;
+    # sur les peaux foncées, 99 % trouvées (97 % sûres), 0,05 % de fausses « sûres ».
+    "fusion": Seuils(sur=0.45, possible=0.35, expansion=0.60, blocage=0.33),
+    # Un seul réseau : moins bons, gardés si la mémoire du serveur manque.
+    "auraface": Seuils(sur=0.42, possible=0.32, expansion=0.60, blocage=0.30),
+    "sface": Seuils(sur=0.45, possible=0.36, expansion=0.60, blocage=0.36),
 }
 PHOTOS_EXPANSION = 5
 POIDS_SELFIE = 2

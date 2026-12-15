@@ -1,8 +1,9 @@
 """Trouver les visages d'une image et calculer leur empreinte, sur processeur, sans carte graphique.
 
 - Détection : YuNet (OpenCV Zoo, licence MIT). Rapide, donne 5 repères (yeux, nez, coins de la bouche).
-- Empreinte : AuraFace (ResNet-100 de type ArcFace, licence Apache 2.0, utilisable commercialement).
-  SFace (OpenCV Zoo) reste disponible pour comparer, mais il est nettement moins précis (voir docs/visages).
+- Empreinte : AuraFace (ResNet-100 de type ArcFace, Apache 2.0) et SFace (OpenCV Zoo, Apache 2.0), utilisés
+  ensemble (« fusion ») : chacun seul se trompe plus, et AuraFace seul décroche sur les peaux foncées
+  (mesures dans docs/visages/recherche-par-visage.md).
 
 Deux réglages rendent l'empreinte plus stable face aux photos retouchées :
 - l'alignement sur les 5 repères (le visage est toujours redressé et cadré de la même façon) ;
@@ -29,7 +30,7 @@ COMPOSANTS = {
     "fusion": ("auraface", "sface"),
 }
 TAILLES = {"auraface": 512, "sface": 128, "fusion": 640}
-MODELE_PAR_DEFAUT = "auraface"
+MODELE_PAR_DEFAUT = "fusion"
 
 # Positions des 5 repères dans un visage aligné de 112 × 112 (référence ArcFace).
 REPERES_ARCFACE = np.array(
