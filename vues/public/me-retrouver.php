@@ -142,12 +142,12 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
                 <div class="dossier-trouve__texte">
                     <h3>Résultats de recherche</h3>
                     <p data-resume-dossier></p>
-                    <div class="dossier-trouve__actions">
-                        <button class="bouton bouton--contour" type="button" data-selectionner>Sélectionner</button>
-                        <form method="post" action="<?= $v->url('/me-retrouver/zip') ?>" data-tout><input type="hidden" name="photos">
-                            <button class="bouton bouton--nuit"><span data-tout-texte>Tout télécharger</span></button>
-                        </form>
-                    </div>
+                </div>
+                <div class="dossier-trouve__actions">
+                    <button class="bouton bouton--contour" type="button" data-selectionner>Sélectionner</button>
+                    <form method="post" action="<?= $v->url('/me-retrouver/zip') ?>" data-tout><input type="hidden" name="photos">
+                        <button class="bouton bouton--nuit"><span data-tout-texte>Tout télécharger</span> <small class="dossier-trouve__poids" data-tout-poids></small></button>
+                    </form>
                 </div>
             </div>
 
@@ -155,7 +155,7 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
                 <input type="hidden" name="photos">
                 <p aria-live="polite"><strong><span data-nombre></span></strong> <small data-poids></small></p>
                 <button class="selection__annuler" type="button" data-annuler>Annuler</button>
-                <button class="bouton">↓ Télécharger (.zip)</button>
+                <button class="bouton">↓ Télécharger<span class="selection__zip"> (.zip)</span></button>
             </form>
 
             <div class="resultats__groupes" data-groupes></div>

@@ -157,6 +157,25 @@ final class VisagesTest extends CasAvecBase
         self::assertStringContainsString('/me-retrouver/api/ne-plus-apparaitre', $retrait);
     }
 
+    public function testSurTelephoneLeScanEtLeDossierNeDebordentPas(): void
+    {
+        $this->visages->activer(true);
+        $page = (string) $this->obtenir('/me-retrouver')->corps;
+        // Les boutons du dossier sont hors du bloc de texte : sur téléphone, ils passent dessous, sur toute la largeur.
+        $texte = substr($page, strpos($page, 'dossier-trouve__texte'));
+        $texte = substr($texte, 0, strpos($texte, '</div>'));
+        self::assertStringNotContainsString('data-tout', $texte);
+        self::assertStringContainsString('data-tout-poids', $page);
+        self::assertStringContainsString('selection__zip', $page);
+
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/visage.css');
+        // Pendant le scan plein écran, la barre d'onglets et le bouton du profil disparaissent.
+        self::assertMatchesRegularExpression('/html\.scan-ouvert :is\(\.onglets, \.moi[^)]*\) \{ display: none/', $css);
+        // Les consignes commencent à droite du bouton ✕ (14 px + 40 px), jamais par-dessus.
+        self::assertMatchesRegularExpression('/\.scan--plein \.scan__consignes \{[^}]*left: 66px/', $css);
+        self::assertStringContainsString('white-space: normal', $css);
+    }
+
     public function testLaPageDUnEvenementProposeDeChercherDedans(): void
     {
         $this->visages->activer(true);

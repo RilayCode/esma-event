@@ -411,9 +411,10 @@ if (racine) {
         });
         const nbEvenements = reponse.evenements.length;
         bloc.querySelector('[data-details-dossier]').textContent = pluriel(toutes.length, 'photo');
+        // Jamais « 0 photo » : sans photo sûre, on parle directement des « peut-être ».
         bloc.querySelector('[data-resume-dossier]').textContent = [
-            pluriel(sures.length, 'photo') + (nbEvenements ? ` dans ${pluriel(nbEvenements, 'événement')}` : ''),
-            possibles.length ? `${possibles.length} peut-être` : '',
+            sures.length ? pluriel(sures.length, 'photo') + (nbEvenements ? ` dans ${pluriel(nbEvenements, 'événement')}` : '') : '',
+            possibles.length ? (sures.length ? `${possibles.length} peut-être` : `${pluriel(possibles.length, 'photo')} à vérifier`) : '',
             poids(toutes.reduce((s, p) => s + p.poids, 0)),
         ].filter(Boolean).join(' · ');
 
@@ -423,7 +424,8 @@ if (racine) {
         tout.elements.photos.value = aTelecharger.map((p) => p.uuid).join(',');
         bloc.querySelector('[data-tout-texte]').textContent = aTelecharger.length < (sures.length || toutes.length)
             ? `Télécharger les ${PAR_ARCHIVE} premières`
-            : `Tout télécharger · ${poids(aTelecharger.reduce((s, p) => s + p.poids, 0))}`;
+            : 'Tout télécharger';
+        bloc.querySelector('[data-tout-poids]').textContent = poids(aTelecharger.reduce((s, p) => s + p.poids, 0));
         tout.addEventListener('submit', () => telecharge(aTelecharger));
 
         let rang = 0;
@@ -592,4 +594,6 @@ if (racine) {
         if (document.hidden && !occupe && flux) fermerCamera();
     });
     petitEcran.addEventListener('change', () => pleinEcran(Boolean(flux)));
+    // Retour arrière depuis le cache du navigateur : sans caméra allumée, le menu doit être là.
+    window.addEventListener('pageshow', (e) => { if (e.persisted && !flux) pleinEcran(false); });
 }

@@ -43,7 +43,7 @@ $poidsTotal = array_sum(array_column($photos, 'poids'));
         <input type="hidden" name="photos">
         <p aria-live="polite"><strong><span data-nombre></span><span class="selection__suite" data-suite></span></strong> <small data-poids></small></p>
         <button class="selection__annuler" type="button" data-annuler>Annuler</button>
-        <button class="bouton">↓ Télécharger (.zip)</button>
+        <button class="bouton">↓ Télécharger<span class="selection__zip"> (.zip)</span></button>
     </form>
 
     <ul class="grille" data-grille>
