@@ -1,8 +1,11 @@
+import { noter } from './memoire.js';
 import { disposerColonnes, poids } from './outils.js';
 import { creerVisionneuse } from './visionneuse.js';
 
 const page = document.querySelector('.evenement');
 const grille = page.querySelector('[data-grille]');
+const calme = matchMedia('(prefers-reduced-motion: reduce)');
+let minuterie;
 if (grille) demarrer();
 
 function demarrer() {
@@ -16,31 +19,132 @@ function demarrer() {
         ecran: li.querySelector('a').getAttribute('href'),
     }));
 
-    attendreLesImages(vignettes);
+    suivreLesImages(vignettes);
     disposer(photos.map((p) => p.ratio), vignettes);
     const choix = selection(vignettes, photos);
-    const visionneuse = creerVisionneuse(page.querySelector('.visionneuse'), photos, page.dataset.photos);
+    const visionneuse = creerVisionneuse(page.querySelector('.visionneuse'), photos, page.dataset.photos, (photo) =>
+        noter({ cle: photo.uuid, titre: page.dataset.titre, page: page.dataset.page, miniature: photo.miniature, poids: photo.poids }));
+    for (const formulaire of page.querySelectorAll('form.tout, .tout form')) {
+        formulaire.addEventListener('submit', (e) => {
+            if (!partir(e)) return;
+            const maximum = Number(page.dataset.maximum);
+            const lot = Number(e.submitter?.value || formulaire.elements.lot?.value || 1);
+            noterArchive(photos.slice((lot - 1) * maximum, lot * maximum));
+        });
+    }
 
+    const appui = appuiLong((li) => choix.basculer(vignettes.indexOf(li)));
     grille.addEventListener('click', (e) => {
         const li = e.target.closest('.vignette');
-        if (!li || e.ctrlKey || e.metaKey) return;
+        if (!li || e.target.closest('.reessayer') || e.ctrlKey || e.metaKey) return;
         e.preventDefault();
+        if (appui.vientDeServir()) return;
         const rang = vignettes.indexOf(li);
         if (choix.actif || e.target.closest('.coche')) choix.basculer(rang, e.shiftKey);
-        else visionneuse.ouvrir(rang);
+        else visionneuse.ouvrir(rang, li);
     });
 }
 
-/** Reflet animé sur les photos qui ne sont pas encore arrivées. */
-function attendreLesImages(vignettes) {
+/** L'archive s'ajoute à « Mes photos », dans cet appareil seulement. */
+function noterArchive(photos) {
+    const nombre = photos.length;
+    noter({ cle: `${page.dataset.page}-${nombre}-${photos[0]?.uuid}`, archive: true, titre: page.dataset.titre, page: page.dataset.page, nombre, poids: photos.reduce((somme, p) => somme + p.poids, 0) });
+}
+
+/** Reflet animé tant que la photo n'est pas là ; bouton « Réessayer » si elle n'arrive pas. */
+function suivreLesImages(vignettes) {
+    const charger = (li) => {
+        const image = li.querySelector('img');
+        li.classList.remove('vignette--ratee');
+        li.classList.add('vignette--attend');
+        image.src = image.getAttribute('src');
+    };
     for (const li of vignettes) {
         const image = li.querySelector('img');
+        image.addEventListener('load', () => li.classList.remove('vignette--attend', 'vignette--ratee'));
+        image.addEventListener('error', () => {
+            li.classList.remove('vignette--attend');
+            li.classList.add('vignette--ratee');
+            if (li.querySelector('.reessayer')) return;
+            const bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.className = 'reessayer';
+            bouton.textContent = 'Réessayer';
+            bouton.addEventListener('click', () => charger(li));
+            li.append(bouton);
+        });
         if (image.complete && image.naturalWidth) continue;
-        li.classList.add('vignette--attend');
-        const fin = () => li.classList.remove('vignette--attend');
-        image.addEventListener('load', fin, { once: true });
-        image.addEventListener('error', fin, { once: true });
+        // Déjà en échec avant ce script : on relance, pour que l'erreur soit vue cette fois.
+        if (image.complete) charger(li);
+        else li.classList.add('vignette--attend');
     }
+    addEventListener('online', () => { for (const li of grille.querySelectorAll('.vignette--ratee')) charger(li); });
+}
+
+/** Sur un écran tactile, garder le doigt sur une photo commence la sélection. */
+function appuiLong(agir) {
+    let attente = null;
+    let servi = false;
+    let tactile = false;
+    let depart = { x: 0, y: 0 };
+    const annuler = () => clearTimeout(attente);
+    grille.addEventListener('pointerdown', (e) => {
+        annuler();
+        servi = false;
+        tactile = e.pointerType === 'touch';
+        const li = e.target.closest('.vignette');
+        if (!tactile || !e.isPrimary || !li || e.target.closest('.coche, .reessayer')) return;
+        depart = { x: e.clientX, y: e.clientY };
+        attente = setTimeout(() => {
+            servi = true;
+            navigator.vibrate?.(12);
+            agir(li);
+        }, 420);
+    });
+    grille.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - depart.x, e.clientY - depart.y) > 10) annuler(); });
+    for (const fin of ['pointerup', 'pointercancel']) grille.addEventListener(fin, annuler);
+    grille.addEventListener('contextmenu', (e) => { if (tactile) e.preventDefault(); });
+    return {
+        /** Vrai une seule fois : le clic qui suit l'appui long ne doit rien faire de plus. */
+        vientDeServir() {
+            const oui = servi;
+            servi = false;
+            return oui;
+        },
+    };
+}
+
+/** Archive demandée : le bouton répond tout de suite et ne peut pas servir deux fois. Faux si l'envoi est arrêté. */
+function partir(e) {
+    if (!navigator.onLine) {
+        e.preventDefault();
+        annoncer('Pas de connexion. Réessaie dans un instant.');
+        return false;
+    }
+    const bouton = e.submitter ?? e.target.querySelector('button:not([type=button])');
+    const menu = e.target.closest('details');
+    const contenu = [...bouton.childNodes];
+    // Après l'envoi seulement : un bouton désactivé trop tôt n'enverrait pas son numéro d'archive.
+    setTimeout(() => {
+        bouton.style.minWidth = `${bouton.offsetWidth}px`;
+        bouton.disabled = true;
+        bouton.setAttribute('aria-busy', 'true');
+        bouton.replaceChildren('Préparation…');
+        if (menu) menu.open = false;
+        setTimeout(() => {
+            bouton.removeAttribute('aria-busy');
+            bouton.classList.add('bouton--parti');
+            bouton.replaceChildren('C’est parti ✓');
+        }, 2500);
+        setTimeout(() => {
+            bouton.disabled = false;
+            bouton.classList.remove('bouton--parti');
+            bouton.style.minWidth = '';
+            bouton.replaceChildren(...contenu);
+        }, 4500);
+    });
+    annoncer('Ton archive arrive dans tes téléchargements.');
+    return true;
 }
 
 /** Sur téléphone, trois colonnes décalées. Ailleurs, le CSS seul fait les rangées. */
@@ -71,15 +175,34 @@ function selection(vignettes, photos) {
     const choisies = new Set();
     let actif = false;
     let dernier = null;
+    let compte = 0;
+    let sortie = null;
+
+    /** La barre entre en glissant (CSS) et sort de même. */
+    const montrerBarre = (oui) => {
+        sortie?.cancel();
+        sortie = null;
+        if (oui || barre.hidden || calme.matches) {
+            barre.hidden = !oui;
+            return;
+        }
+        sortie = barre.animate([{}, { opacity: 0, transform: 'translateY(16px)' }], { duration: 200, easing: 'ease-in' });
+        sortie.finished.then(() => { barre.hidden = true; }, () => {});
+    };
 
     const dessiner = () => {
         const n = choisies.size;
         const s = n > 1 ? 's' : '';
         const total = [...choisies].reduce((somme, i) => somme + photos[i].poids, 0);
-        barre.hidden = n === 0;
-        barre.querySelector('[data-nombre]').textContent = `${n} photo${s}`;
-        barre.querySelector('[data-suite]').textContent = ` sélectionnée${s}`;
-        barre.querySelector('[data-poids]').textContent = `${poids(total)} · ${maximum} max`;
+        if (n !== compte) montrerBarre(n > 0);
+        // Barre qui s'en va : elle garde son dernier texte au lieu d'afficher zéro.
+        if (n > 0) {
+            barre.querySelector('[data-nombre]').textContent = `${n} photo${s}`;
+            barre.querySelector('[data-suite]').textContent = ` sélectionnée${s}`;
+            barre.querySelector('[data-poids]').textContent = `${poids(total)} · ${maximum} max`;
+            if (n !== compte && !calme.matches) barre.querySelector('strong').animate([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+        }
+        compte = n;
         barre.elements.photos.value = [...choisies].sort((a, b) => a - b).map((i) => photos[i].uuid).join(',');
         compteur.hidden = !actif;
         compteur.textContent = n === 0 ? 'Choisis tes photos' : `${n} sélectionnée${s}`;
@@ -111,7 +234,9 @@ function selection(vignettes, photos) {
     bouton.addEventListener('click', () => activer(!actif));
     page.querySelector('[data-annuler]').addEventListener('click', () => activer(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !page.querySelector('.visionneuse').open) activer(false); });
-    barre.addEventListener('submit', () => annoncer('Le téléchargement de ton archive commence.'));
+    barre.addEventListener('submit', (e) => {
+        if (partir(e)) noterArchive([...choisies].map((i) => photos[i]));
+    });
 
     return {
         get actif() { return actif; },
@@ -133,7 +258,6 @@ function selection(vignettes, photos) {
     };
 }
 
-let minuterie;
 function annoncer(texte) {
     const boite = page.querySelector('.annonce');
     boite.textContent = texte;

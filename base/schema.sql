@@ -27,11 +27,16 @@ CREATE TABLE IF NOT EXISTS evenements (
     description VARCHAR(600) NULL,
     couverture_photo_id INT UNSIGNED NULL,
     statut ENUM('brouillon','publie') NOT NULL DEFAULT 'brouillon',
+    publie_le DATETIME NULL,
     dernier_numero INT UNSIGNED NOT NULL DEFAULT 0,
     cree_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY par_statut_date (statut, date_evenement),
     CONSTRAINT evenement_etablissement FOREIGN KEY (etablissement_id) REFERENCES etablissements (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pour les bases créées avant l'ajout des nouveautés.
+ALTER TABLE evenements ADD COLUMN IF NOT EXISTS publie_le DATETIME NULL AFTER statut;
+UPDATE evenements SET publie_le = cree_le WHERE statut = 'publie' AND publie_le IS NULL;
 
 CREATE TABLE IF NOT EXISTS photos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

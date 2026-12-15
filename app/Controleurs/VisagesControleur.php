@@ -98,6 +98,7 @@ final class VisagesControleur
             'mode' => $mode,
             'active' => $active,
             'evenement' => $evenement,
+            'derniere' => $this->s->evenements->dernierePublication(),
         ]);
     }
 

@@ -94,6 +94,8 @@ final class Application
         $r->ajouter('GET', '/photos/{uuid}/original', $galerie->original(...));
         $r->ajouter('GET', '/photos/{uuid}/retrait', $galerie->formulaireRetrait(...));
         $r->ajouter('POST', '/photos/{uuid}/retrait', $galerie->demanderRetrait(...));
+        $r->ajouter('GET', '/mes-photos', $galerie->mesPhotos(...));
+        $r->ajouter('GET', '/nouveautes', $galerie->nouveautes(...));
         $r->ajouter('GET', '/vie-privee', $galerie->viePrivee(...));
         $r->ajouter('GET', '/me-retrouver', $visages->page(...));
         $r->ajouter('GET', '/me-retrouver/ne-plus-apparaitre', $visages->pageRetrait(...));

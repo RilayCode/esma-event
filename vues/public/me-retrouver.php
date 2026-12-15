@@ -8,16 +8,27 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
 ?>
 <link rel="stylesheet" href="<?= $v->asset('css/visage.css') ?>">
 <div class="visage<?= $retrait ? ' visage--retrait' : '' ?>" data-visage data-mode="<?= $mode ?>" data-api="<?= $api ?>" data-csrf="<?= $v->e(\EsmaPhotos\Csrf::jeton()) ?>"<?= $evenement ? ' data-evenement="' . $v->e($evenement['slug']) . '"' : '' ?>>
-    <a class="retour visage__retour" href="<?= $v->url($retrait ? '/vie-privee' : '/') ?>"><?= $v->icone('public/chevron-bas') ?><span><?= $retrait ? 'Vie privée' : 'Tous les événements' ?></span></a>
-
     <?php if (!$active): ?>
-        <section class="message">
-            <p class="surtitre surtitre--orange">Recherche par visage</p>
-            <h1>Bientôt ouvert</h1>
-            <p>Tu pourras bientôt retrouver tes photos avec un selfie. En attendant, parcours les albums de ton école.</p>
-            <a class="bouton bouton--nuit" href="<?= $v->url('/') ?>">Voir les événements</a>
+        <?php // Fermée par l'école (Réglages) : l'attente d'origine, sans caméra. ?>
+        <section class="selfie">
+            <div class="selfie__cadre" aria-hidden="true">
+                <span class="selfie__etat">Bientôt</span>
+                <span class="selfie__ovale"><?= $v->icone('public/moi') ?></span>
+            </div>
+            <div class="selfie__texte">
+                <p class="surtitre surtitre--orange">Recherche par visage</p>
+                <h1>Me retrouver</h1>
+                <p class="chapo">Un selfie, et toutes les photos où tu apparais s’afficheront ici. Cette recherche n’est <strong>pas encore ouverte</strong> : pour l’instant, retrouve-toi en parcourant les événements.</p>
+                <a class="bouton bouton--haut" href="<?= $v->url('/') ?>">Parcourir les événements</a>
+                <div class="selfie__carte">
+                    <h2>Aucun visage n’est analysé</h2>
+                    <p>Ta caméra n’est pas utilisée. Avant l’ouverture, la page Vie privée expliquera ce qui change et comment refuser.</p>
+                    <a href="<?= $v->url('/vie-privee') ?>">En savoir plus sur la vie privée →</a>
+                </div>
+            </div>
         </section>
     <?php else: ?>
+    <a class="retour visage__retour" href="<?= $v->url($retrait ? '/vie-privee' : '/') ?>"><?= $v->icone('public/chevron-bas') ?><span><?= $retrait ? 'Vie privée' : 'Tous les événements' ?></span></a>
 
     <section class="visage__selfie" data-etape-selfie>
         <div class="camera" data-camera data-etat="attente">

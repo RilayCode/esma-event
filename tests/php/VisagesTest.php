@@ -123,7 +123,7 @@ final class VisagesTest extends CasAvecBase
     {
         $page = $this->obtenir('/me-retrouver');
         self::assertSame(200, $page->statut);
-        self::assertStringContainsString('Bientôt ouvert', (string) $page->corps);
+        self::assertStringContainsString('pas encore ouverte', (string) $page->corps);
         self::assertStringNotContainsString('selfie.js', (string) $page->corps);
 
         $reponse = $this->chercher();

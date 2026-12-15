@@ -255,4 +255,54 @@ final class GalerieTest extends CasAvecBase
     {
         self::assertStringContainsString('Tes photos, ton choix', self::corps($this->obtenir('/vie-privee')));
     }
+
+    public function test_menu_complet_sur_toutes_les_pages_sans_photo_en_bas(): void
+    {
+        foreach (['/', '/mes-photos', '/nouveautes', '/me-retrouver', '/vie-privee'] as $chemin) {
+            $reponse = $this->obtenir($chemin);
+            self::assertSame(200, $reponse->statut, $chemin);
+            $page = self::corps($reponse);
+            foreach (['/', '/me-retrouver', '/mes-photos', '/nouveautes', '/vie-privee'] as $lien) {
+                self::assertStringContainsString("href=\"$lien\"", $page, "$chemin vers $lien");
+            }
+            self::assertStringNotContainsString('etudiants.webp', $page, $chemin);
+        }
+    }
+
+    public function test_me_retrouver_dit_clairement_que_la_recherche_n_est_pas_ouverte(): void
+    {
+        self::assertStringContainsString('pas encore ouverte', self::corps($this->obtenir('/me-retrouver')));
+    }
+
+    public function test_nouveautes_dernier_publie_d_abord_sans_les_brouillons(): void
+    {
+        $this->photo($ancien = $this->evenement('Gala ancien', '2026-12-30'));
+        $this->photo($recent = $this->evenement('Tournoi récent', '2026-01-01'));
+        $this->photo($this->evenement('Brouillon secret', '2026-12-12', 'brouillon'));
+        $this->evenement('Publié sans photo');
+        $this->pdo->exec("UPDATE evenements SET publie_le = '2026-03-01 10:00:00' WHERE id = $ancien");
+        $this->pdo->exec("UPDATE evenements SET publie_le = '2026-04-01 10:00:00' WHERE id = $recent");
+        $page = self::corps($this->obtenir('/nouveautes'));
+        self::assertGreaterThan(strpos($page, 'Tournoi récent'), strpos($page, 'Gala ancien'));
+        self::assertStringNotContainsString('Brouillon secret', $page);
+        self::assertStringNotContainsString('Publié sans photo', $page);
+        $quand = (int) $this->pdo->query("SELECT UNIX_TIMESTAMP('2026-04-01 10:00:00')")->fetchColumn();
+        self::assertStringContainsString("data-derniere=\"$quand\"", self::corps($this->obtenir('/')));
+    }
+
+    public function test_republier_garde_la_premiere_date_de_publication(): void
+    {
+        $ev = $this->evenement('Gala');
+        $this->pdo->exec("UPDATE evenements SET publie_le = '2026-03-01 10:00:00' WHERE id = $ev");
+        $this->evenements->changerStatut($ev, 'brouillon');
+        $this->evenements->changerStatut($ev, 'publie');
+        self::assertSame('2026-03-01 10:00:00', $this->pdo->query("SELECT publie_le FROM evenements WHERE id = $ev")->fetchColumn());
+    }
+
+    public function test_les_pages_vides_montrent_un_dossier_vide(): void
+    {
+        self::assertStringContainsString('album--vide', self::corps($this->obtenir('/')));
+        self::assertStringContainsString('album--vide', self::corps($this->obtenir('/nouveautes')));
+        self::assertStringContainsString('album--vide', self::corps($this->obtenir('/evenements/inconnu')));
+    }
 }
