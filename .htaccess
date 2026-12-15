@@ -1,0 +1,5 @@
+# Seul le dossier « public » est servi : le code, la configuration et les originaux restent inaccessibles.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^public/ - [L]
+RewriteRule ^(.*)$ public/$1 [L]

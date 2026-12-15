@@ -84,8 +84,7 @@ CREATE TABLE IF NOT EXISTS envois (
 CREATE TABLE IF NOT EXISTS demandes_retrait (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     photo_id INT UNSIGNED NOT NULL,
-    motif VARCHAR(60) NOT NULL,
-    message VARCHAR(600) NULL,
+    motif VARCHAR(600) NULL,
     contact VARCHAR(190) NULL,
     statut ENUM('a_traiter','acceptee','refusee') NOT NULL DEFAULT 'a_traiter',
     cree_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -54,6 +54,17 @@ final class PhotoDepot
         return $requete->fetchAll();
     }
 
+    /** Toutes les photos d'un événement avec l'avancement de leur traitement. */
+    public function suivre(int $evenementId): array
+    {
+        $requete = $this->pdo->prepare(
+            'SELECT p.*, t.statut AS etape, t.progression FROM photos p LEFT JOIN taches t ON t.photo_id = p.id
+             WHERE p.evenement_id = ? ORDER BY p.numero'
+        );
+        $requete->execute([$evenementId]);
+        return $requete->fetchAll();
+    }
+
     public function changerStatut(int $id, string $statut, ?string $message = null): void
     {
         $this->pdo->prepare('UPDATE photos SET statut = ?, message_erreur = ? WHERE id = ?')->execute([$statut, $message, $id]);

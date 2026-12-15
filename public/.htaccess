@@ -1,0 +1,25 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+RewriteEngine On
+# Un fichier absent dans « assets » ou « medias » doit répondre 404, pas une page.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(assets|medias)/ - [R=404,L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L,QSA]
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options nosniff
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+    <FilesMatch "\.(svg|png|woff2)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>
+
+# Un morceau fait 5 Mo : ces limites suffisent quel que soit le poids de la photo.
+<IfModule mod_php.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 10M
+</IfModule>

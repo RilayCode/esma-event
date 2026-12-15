@@ -9,17 +9,17 @@ use PDO;
 
 final class EvenementDepot
 {
-    private const CHAMPS_MODIFIABLES = ['etablissement_id', 'titre', 'date_evenement', 'description'];
+    private const CHAMPS_MODIFIABLES = ['etablissement_id', 'titre', 'date_evenement', 'heure', 'description'];
 
     public function __construct(private readonly PDO $pdo)
     {
     }
 
-    public function creer(int $etablissementId, string $titre, string $date, ?string $description): int
+    public function creer(int $etablissementId, string $titre, string $date, ?string $description, ?string $heure = null): int
     {
         $this->pdo->prepare(
-            'INSERT INTO evenements (etablissement_id, titre, slug, date_evenement, description) VALUES (?, ?, ?, ?, ?)'
-        )->execute([$etablissementId, $titre, $this->slugLibre($titre), $date, $description]);
+            'INSERT INTO evenements (etablissement_id, titre, slug, date_evenement, description, heure) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([$etablissementId, $titre, $this->slugLibre($titre), $date, $description, $heure]);
         return (int) $this->pdo->lastInsertId();
     }
 
@@ -46,6 +46,33 @@ final class EvenementDepot
         );
         $requete->execute($parametres);
         return $requete->fetchAll();
+    }
+
+    /**
+     * Les trois photos montrées sur chaque dossier, couverture d'abord.
+     * @param list<int> $ids
+     * @return array<int, list<array{uuid:string}>>
+     */
+    public function apercus(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $marques = implode(',', array_fill(0, count($ids), '?'));
+        $requete = $this->pdo->prepare(
+            "SELECT evenement_id, uuid, couleur_attente FROM (
+                SELECT p.evenement_id, p.uuid, p.couleur_attente,
+                       ROW_NUMBER() OVER (PARTITION BY p.evenement_id ORDER BY (p.id <=> e.couverture_photo_id) DESC, p.numero) AS rang
+                FROM photos p JOIN evenements e ON e.id = p.evenement_id
+                WHERE p.statut = 'traitee' AND p.evenement_id IN ($marques)
+             ) t WHERE rang <= 3 ORDER BY evenement_id, rang"
+        );
+        $requete->execute($ids);
+        $groupes = [];
+        foreach ($requete as $photo) {
+            $groupes[$photo['evenement_id']][] = $photo;
+        }
+        return $groupes;
     }
 
     public function modifier(int $id, array $champs): void

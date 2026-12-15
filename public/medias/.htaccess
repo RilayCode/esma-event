@@ -1,0 +1,13 @@
+# Les versions légères ne changent jamais : le navigateur peut les garder un an.
+Options -Indexes
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ - [R=404,L]
+<FilesMatch "\.php$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header set X-Content-Type-Options nosniff
+</IfModule>
+AddType image/webp .webp
