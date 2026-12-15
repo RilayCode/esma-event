@@ -16,7 +16,7 @@ final class GalerieControleur
     public const PHOTOS_PAR_ARCHIVE = 100;
     private const EVENEMENTS_PAR_PAGE = 8;
     private const DEMANDES_PAR_PHOTO = 3;
-    private const NOUVEAUTES = 12;
+    public const NOUVEAUTES = 20;
 
     public function __construct(private readonly Services $s)
     {
@@ -62,13 +62,8 @@ final class GalerieControleur
 
     public function nouveautes(): Reponse
     {
-        $evenements = $this->s->evenements->nouveautes(self::NOUVEAUTES);
-        return $this->page('nouveautes', 'Nouveautés', [
-            'rubrique' => 'nouveautes',
-            'script' => 'nouveautes',
-            'evenements' => $evenements,
-            'apercus' => $this->s->evenements->apercus(array_column($evenements, 'id')),
-        ]);
+        // Le fil lui-même est partagé à toutes les pages publiques (Application) : la page le montre en entier.
+        return $this->page('nouveautes', 'Nouveautés', ['rubrique' => 'nouveautes', 'script' => 'nouveautes']);
     }
 
     /** La liste vient de la mémoire du navigateur : le serveur ne sait pas qui a téléchargé quoi. */

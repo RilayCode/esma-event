@@ -52,6 +52,8 @@ final class Application
             if (!$reserve && !$requete->estApi()) {
                 // Les pages publiques savent si « Me retrouver » est ouvert (menu, vie privée, retrait).
                 $this->services->vue->partager('rechercheVisage', $this->services->visages->active());
+                // Le fil des nouveautés : chaque appareil en tire lui-même ses non-lues (badge, message d'arrivée).
+                $this->services->vue->partager('notifications', $this->services->evenements->flux(GalerieControleur::NOUVEAUTES));
             }
             return ($route['action'])($requete, $route['params']);
         } catch (ErreurHttp $e) {

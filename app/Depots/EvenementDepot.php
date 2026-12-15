@@ -42,6 +42,45 @@ final class EvenementDepot
         return array_slice($evenements, 0, $maximum);
     }
 
+    /**
+     * Le fil des nouveautés, le plus récent d'abord : chaque événement mis en ligne, et chaque journée où des photos
+     * ont été ajoutées à un événement déjà en ligne (dix minutes après sa publication au plus tôt, pour ne pas compter
+     * la fin de son premier envoi). Seuls les événements publics avec des photos prêtes comptent.
+     * Chaque entrée : type ('evenement' ou 'photos'), ts (secondes), evenement_id, titre, slug, nb, uuid et couleur d'une photo.
+     */
+    public function flux(int $maximum): array
+    {
+        $publies = array_column($this->publies(), null, 'id');
+        if ($publies === []) {
+            return [];
+        }
+        $apercus = $this->apercus(array_keys($publies));
+        $entrees = [];
+        foreach ($publies as $id => $ev) {
+            $photo = $apercus[$id][0] ?? null;
+            $entrees[] = ['type' => 'evenement', 'ts' => (int) $ev['publie_ts'], 'evenement_id' => $id, 'titre' => $ev['titre'], 'slug' => $ev['slug'],
+                'nb' => (int) $ev['nb_traitees'], 'uuid' => $photo['uuid'] ?? null, 'couleur' => $photo['couleur_attente'] ?? null];
+        }
+        $ajouts = $this->pdo->query(
+            "SELECT p.evenement_id, COUNT(*) AS nb, UNIX_TIMESTAMP(MAX(p.cree_le)) AS ts,
+                    SUBSTRING_INDEX(GROUP_CONCAT(p.uuid ORDER BY p.cree_le DESC, p.id DESC), ',', 1) AS uuid,
+                    SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(p.couleur_attente, '') ORDER BY p.cree_le DESC, p.id DESC), ',', 1) AS couleur
+             FROM photos p JOIN evenements e ON e.id = p.evenement_id
+             WHERE e.statut = 'publie' AND p.statut = 'traitee' AND p.cree_le > e.publie_le + INTERVAL 10 MINUTE
+             GROUP BY p.evenement_id, DATE(p.cree_le)"
+        );
+        foreach ($ajouts as $ajout) {
+            $ev = $publies[$ajout['evenement_id']] ?? null;
+            if ($ev === null) {
+                continue;
+            }
+            $entrees[] = ['type' => 'photos', 'ts' => (int) $ajout['ts'], 'evenement_id' => (int) $ajout['evenement_id'], 'titre' => $ev['titre'],
+                'slug' => $ev['slug'], 'nb' => (int) $ajout['nb'], 'uuid' => $ajout['uuid'], 'couleur' => $ajout['couleur'] ?: null];
+        }
+        usort($entrees, static fn (array $a, array $b): int => [$b['ts'], $b['evenement_id']] <=> [$a['ts'], $a['evenement_id']]);
+        return array_slice($entrees, 0, $maximum);
+    }
+
     /** Moment (en secondes) de la dernière mise en ligne, 0 s'il n'y en a pas. */
     public function dernierePublication(): int
     {

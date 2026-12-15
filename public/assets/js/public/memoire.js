@@ -43,3 +43,14 @@ export function dernieresVues() {
 export function marquerVues() {
     try { memoire().setItem(CLE_VUES, String(Math.floor(Date.now() / 1000))); } catch { /* idem */ }
 }
+
+const CLE_ANNONCES = 'esma-nouveautes-annoncees';
+
+/** Moment (secondes) de la plus récente nouveauté déjà montrée par un message d'arrivée, ou null. */
+export function dernieresAnnonces() {
+    try { return Number(memoire().getItem(CLE_ANNONCES)) || null; } catch { return null; }
+}
+
+export function marquerAnnonces(ts) {
+    try { if (ts > (dernieresAnnonces() ?? 0)) memoire().setItem(CLE_ANNONCES, String(ts)); } catch { /* idem */ }
+}
