@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+
+namespace EsmaPhotos\Depots;
+
+use PDO;
+
+final class PhotoDepot
+{
+    public const STATUTS = ['en_attente', 'traitee', 'erreur', 'masquee'];
+
+    public function __construct(private readonly PDO $pdo)
+    {
+    }
+
+    public function creerEnAttente(int $evenementId, string $uuid, string $sha1, string $nomOrigine, int $poids, string $extension): int
+    {
+        // LAST_INSERT_ID(expr) donne un numéro unique même si plusieurs photos arrivent en même temps.
+        $this->pdo->prepare('UPDATE evenements SET dernier_numero = LAST_INSERT_ID(dernier_numero + 1) WHERE id = ?')
+            ->execute([$evenementId]);
+        $numero = (int) $this->pdo->query('SELECT LAST_INSERT_ID()')->fetchColumn();
+        $this->pdo->prepare(
+            'INSERT INTO photos (evenement_id, uuid, numero, sha1, nom_origine, poids, extension) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$evenementId, $uuid, $numero, $sha1, $nomOrigine, $poids, $extension]);
+        return (int) $this->pdo->lastInsertId();
+    }
+
+    public function trouver(int $id): ?array
+    {
+        $requete = $this->pdo->prepare('SELECT * FROM photos WHERE id = ?');
+        $requete->execute([$id]);
+        return $requete->fetch() ?: null;
+    }
+
+    public function existeParSha1(int $evenementId, string $sha1): bool
+    {
+        $requete = $this->pdo->prepare('SELECT 1 FROM photos WHERE evenement_id = ? AND sha1 = ?');
+        $requete->execute([$evenementId, $sha1]);
+        return $requete->fetchColumn() !== false;
+    }
+
+    /** @return array{en_attente:int,traitee:int,erreur:int,masquee:int} */
+    public function compterParStatut(int $evenementId): array
+    {
+        $requete = $this->pdo->prepare('SELECT statut, COUNT(*) FROM photos WHERE evenement_id = ? GROUP BY statut');
+        $requete->execute([$evenementId]);
+        return array_replace(array_fill_keys(self::STATUTS, 0), $requete->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
+    public function listerPourAdmin(int $evenementId, int $page, int $parPage = 60): array
+    {
+        $requete = $this->pdo->prepare('SELECT * FROM photos WHERE evenement_id = ? ORDER BY numero LIMIT ? OFFSET ?');
+        $requete->execute([$evenementId, $parPage, max(0, $page - 1) * $parPage]);
+        return $requete->fetchAll();
+    }
+
+    public function changerStatut(int $id, string $statut, ?string $message = null): void
+    {
+        $this->pdo->prepare('UPDATE photos SET statut = ?, message_erreur = ? WHERE id = ?')->execute([$statut, $message, $id]);
+    }
+
+    public function supprimer(int $id): void
+    {
+        $this->pdo->prepare('UPDATE evenements SET couverture_photo_id = NULL WHERE couverture_photo_id = ?')->execute([$id]);
+        $this->pdo->prepare('DELETE FROM photos WHERE id = ?')->execute([$id]);
+    }
+}

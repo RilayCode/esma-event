@@ -9,7 +9,7 @@ use PDO;
 use PHPUnit\Framework\TestCase;
 
 /** Repart d'une base « esma_photos_test » vide avant chaque test. */
-abstract class BaseDeTest extends TestCase
+abstract class CasAvecBase extends TestCase
 {
     protected PDO $pdo;
     protected string $dossier;

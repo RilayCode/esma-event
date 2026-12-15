@@ -6,7 +6,7 @@ namespace EsmaPhotos\Tests;
 use PDO;
 use PDOException;
 
-final class DbTest extends BaseDeTest
+final class DbTest extends CasAvecBase
 {
     public function test_le_schema_cree_toutes_les_tables(): void
     {
