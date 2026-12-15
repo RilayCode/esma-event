@@ -294,6 +294,21 @@ final class VisagesTest extends CasAvecBase
         self::assertFalse($this->visages->active());
     }
 
+    public function testViePriveeEtRetraitParlentDuVisageSeulementQuandLaRechercheEstOuverte(): void
+    {
+        $ev = $this->evenement('Gala');
+        $uuid = $this->pdo->query('SELECT uuid FROM photos WHERE id = ' . $this->photo($ev))->fetchColumn();
+
+        self::assertStringContainsString('Elle n’existe pas encore ici', (string) $this->obtenir('/vie-privee')->corps);
+        self::assertStringNotContainsString('ne-plus-apparaitre', (string) $this->obtenir("/photos/$uuid/retrait")->corps);
+
+        $this->visages->activer(true);
+        $viePrivee = (string) $this->obtenir('/vie-privee')->corps;
+        self::assertStringContainsString('Ce qu’on fait de ton selfie', $viePrivee);
+        self::assertStringContainsString('/me-retrouver/ne-plus-apparaitre', $viePrivee);
+        self::assertStringContainsString('/me-retrouver/ne-plus-apparaitre', (string) $this->obtenir("/photos/$uuid/retrait")->corps);
+    }
+
     public function testSansMigrationLaRechercheResteFermeeSansErreur(): void
     {
         $this->pdo->exec('DROP TABLE reglages, recherches_visage, visages_bloques, visages, analyses_visages');

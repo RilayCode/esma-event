@@ -23,4 +23,13 @@
         </form>
         <script type="module" src="<?= $v->asset('js/public/retrait.js') ?>"></script>
     <?php endif ?>
+    <?php if ($rechercheVisage ?? false): ?>
+        <link rel="stylesheet" href="<?= $v->asset('css/visage-vie-privee.css') ?>">
+        <aside class="refus-visage">
+            <img class="refus-visage__nuage" src="<?= $v->asset('img/visage/nuage.svg') ?>" alt="" width="140" height="57">
+            <h2>Tu ne veux plus du tout être retrouvé par la recherche par visage ?</h2>
+            <p>On te demande un selfie pour savoir quels visages supprimer.</p>
+            <a class="bouton bouton--refus" href="<?= $v->url('/me-retrouver/ne-plus-apparaitre') ?>">Ne plus apparaître dans la recherche</a>
+        </aside>
+    <?php endif ?>
 </section>

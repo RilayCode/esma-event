@@ -1,0 +1,12 @@
+/* « Ne plus apparaître dans la recherche » sur les pages Vie privée et Retrait, quand la recherche par visage est ouverte. */
+.bouton.bouton--refus { background: #fff; color: var(--rouge); box-shadow: inset 0 0 0 1.5px var(--rouge); }
+.bouton.bouton--refus:hover { background: #f148310f; }
+
+.refus-visage {
+    position: relative; display: grid; justify-items: start; gap: 8px; margin-top: 24px; padding: 24px; overflow: hidden;
+    border-radius: 28px; background: var(--ciel);
+}
+.refus-visage__nuage { position: absolute; right: -18px; top: -12px; width: 140px; height: auto; pointer-events: none; }
+.refus-visage h2 { position: relative; max-width: 260px; font-size: 18px; line-height: 1.25; letter-spacing: -.01em; }
+.refus-visage p { position: relative; font-size: 14px; color: var(--texte-2); }
+.refus-visage .bouton { margin-top: 8px; box-shadow: none; }
