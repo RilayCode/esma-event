@@ -6,6 +6,7 @@
  * Les images restent en mémoire dans la page : elles partent au serveur, qui ne les enregistre pas.
  */
 import { noterPlusieurs } from './memoire.js';
+import { jouer, vibrer } from './retours.js';
 import {
     apercu, carteErreur, conseil, details, luminance, mouvement, reduire, resume, sansPrefixe, texteRetrait,
 } from './selfie-outils.js';
@@ -309,9 +310,11 @@ if (racine) {
             zip.action = ev.zip;
             zip.elements.photos.value = ev.photos.map((p) => p.uuid).join(',');
             // Comme sur la page d'un événement : les photos téléchargées rejoignent « Mes photos ».
-            zip.addEventListener('submit', () => noterPlusieurs(ev.photos.map((p) => ({
-                cle: p.uuid, titre: ev.titre, page: ev.lien, miniature: p.miniature, poids: p.poids,
-            }))));
+            zip.addEventListener('submit', () => {
+                noterPlusieurs(ev.photos.map((p) => ({ cle: p.uuid, titre: ev.titre, page: ev.lien, miniature: p.miniature, poids: p.poids })));
+                jouer('telecharge');
+                vibrer([10, 60, 14]);
+            });
             const { visibles, reste } = apercu(ev.photos);
             const photos = carte.querySelector('[data-photos]');
             visibles.forEach((p) => photos.append(vignette(p)));
