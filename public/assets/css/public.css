@@ -385,7 +385,15 @@ body:has(.visionneuse[open]) { overflow: hidden; }
     .selection p { display: grid; gap: 2px; font-size: 16px; line-height: 1.2; }
     .selection small { font-size: 12px; }
     .selection__suite, .selection__annuler { display: none; }
-    .selection .bouton { font-size: 14px; padding-inline: 20px; }
+    .selection .bouton { flex: none; font-size: 14px; padding-inline: 20px; }
+    .selection p { min-width: 0; white-space: normal; }
+    .selection small { white-space: nowrap; }
+    .selection__zip { display: none; }
+    /* Les menus déroulants ne dépassent jamais de l'écran ; un libellé long passe à la ligne. */
+    .menu__liste { max-width: calc(100vw - 2 * var(--marge)); }
+    .menu__liste :is(a, button, p, small) { white-space: normal; }
+    /* Filet de sécurité : sur téléphone, la page ne glisse jamais de côté (clip ne casse pas les éléments collants). */
+    body { overflow-x: clip; }
 
     .grille { --haut: 120px; gap: 8px; margin-top: 18px; }
     .grille--colonnes { display: block; position: relative; }
@@ -407,6 +415,7 @@ body:has(.visionneuse[open]) { overflow: hidden; }
     .visionneuse__partager { width: 48px; height: 48px; }
     .visionneuse__telecharger { position: absolute; left: 24px; right: 24px; bottom: calc(88px + env(safe-area-inset-bottom)); height: 60px; font-size: 16px; }
     .lien-retrait { position: absolute; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); display: grid; gap: 3px; justify-items: center; font-size: 13px; text-decoration: none; }
+    .lien-retrait { padding-inline: 24px; white-space: normal; text-align: center; }
     .lien-retrait span { display: block; color: var(--texte-2); }
     .lien-retrait b { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
     .pile__carte, .pile__photo { border-radius: 28px; }
