@@ -298,4 +298,11 @@ final class GalerieTest extends CasAvecBase
         $this->evenements->changerStatut($ev, 'publie');
         self::assertSame('2026-03-01 10:00:00', $this->pdo->query("SELECT publie_le FROM evenements WHERE id = $ev")->fetchColumn());
     }
+
+    public function test_les_pages_vides_montrent_un_dossier_vide(): void
+    {
+        self::assertStringContainsString('album--vide', self::corps($this->obtenir('/')));
+        self::assertStringContainsString('album--vide', self::corps($this->obtenir('/nouveautes')));
+        self::assertStringContainsString('album--vide', self::corps($this->obtenir('/evenements/inconnu')));
+    }
 }

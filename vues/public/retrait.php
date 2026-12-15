@@ -1,7 +1,8 @@
 <?php $retour = $v->url('/evenements/' . $photo['slug']) ?>
-<section class="retrait">
+<section class="retrait<?= $envoyee ? ' retrait--envoyee' : '' ?>">
     <div class="retrait__tete">
         <a class="retour" href="<?= $retour ?>#photo-<?= $v->e($photo['uuid']) ?>"><?= $v->icone('public/chevron-bas') ?><span>Retour à la photo</span></a>
+        <?php if ($envoyee): ?><svg class="retrait__ok" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26"/><path d="m15 27 8 8 15-17"/></svg><?php endif ?>
         <h1><?= $envoyee ? 'Demande envoyée' : 'Retirer une photo' ?></h1>
         <p><?= $envoyee ? 'Merci. L’équipe de l’école va la regarder. Tant qu’elle n’a pas répondu, la photo reste visible.' : 'L’équipe de l’école reçoit ta demande et peut masquer la photo.' ?></p>
         <span class="retrait__photo"><img src="<?= $v->media($photo['evenement_id'], $photo['uuid'], 'm') ?>" alt="La photo concernée"></span>
@@ -20,5 +21,6 @@
             <label class="piege" aria-hidden="true">Laisse ce champ vide <input name="site" tabindex="-1" autocomplete="off"></label>
             <button class="bouton bouton--nuit bouton--haut">Envoyer la demande</button>
         </form>
+        <script type="module" src="<?= $v->asset('js/public/retrait.js') ?>"></script>
     <?php endif ?>
 </section>

@@ -7,6 +7,7 @@ $poidsTotal = array_sum(array_column($photos, 'poids'));
 <article class="evenement" data-maximum="<?= $maximum ?>" data-photos="<?= $v->url('/photos/') ?>" data-titre="<?= $v->e($ev['titre']) ?>" data-page="<?= $v->url('/evenements/' . $v->e($ev['slug'])) ?>">
     <div class="evenement__barre">
         <a class="retour" href="<?= $v->url('/') ?>"><?= $v->icone('public/chevron-bas') ?><span>Tous les événements</span></a>
+        <a class="rond evenement__mes-photos" href="<?= $v->url('/mes-photos') ?>" aria-label="Mes photos"><?= $v->icone('public/dossiers') ?></a>
     </div>
     <div class="evenement__heros" aria-hidden="true"><?= $v->partiel('partiels/album', ['ev' => ['nb_traitees' => $nb] + $ev, 'photosAlbum' => $apercus, 'couleur' => 0]) ?></div>
     <div class="evenement__tete">
@@ -16,7 +17,7 @@ $poidsTotal = array_sum(array_column($photos, 'poids'));
     </div>
 
     <?php if ($nb === 0): ?>
-        <div class="message message--court"><p>Les photos de cet événement arrivent bientôt.</p></div>
+        <div class="message message--court"><?= $v->partiel('public/dossier-vide') ?><p>Les photos de cet événement arrivent bientôt.</p></div>
     <?php else: ?>
     <div class="outils">
         <p class="outils__compteur" data-compteur hidden></p>

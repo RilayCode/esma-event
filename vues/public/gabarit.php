@@ -11,6 +11,8 @@
     <link rel="preload" href="<?= $v->url('/assets/fonts/inter-800.woff2') ?>" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= $v->asset('css/base.css') ?>">
     <link rel="stylesheet" href="<?= $v->asset('css/public.css') ?>">
+    <link rel="expect" href="#contenu" blocking="render">
+    <script type="module" blocking="render" src="<?= $v->asset('js/public/transitions.js') ?>"></script>
     <script type="module" src="<?= $v->asset('js/public/menus.js') ?>"></script>
     <?php if (isset($script)): ?><script type="module" src="<?= $v->asset("js/public/$script.js") ?>"></script><?php endif ?>
 </head>

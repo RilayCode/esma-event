@@ -2,7 +2,7 @@
     <h1>Nouveautés</h1>
     <p class="chapo">Les derniers événements mis en ligne.</p>
     <?php if ($evenements === []): ?>
-        <div class="message message--court"><h2>Rien de neuf pour l’instant</h2><p>Les prochains événements s’afficheront ici dès leur publication.</p></div>
+        <div class="message message--court"><?= $v->partiel('public/dossier-vide') ?><h2>Rien de neuf pour l’instant</h2><p>Les prochains événements s’afficheront ici dès leur publication.</p></div>
     <?php else: ?>
     <ul class="nouveautes">
         <?php foreach ($evenements as $ev): $photo = $apercus[$ev['id']][0] ?? null ?>

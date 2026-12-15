@@ -1,4 +1,4 @@
-import { poids } from './outils.js';
+import { issueDuGeste, poids } from './outils.js';
 
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const COURBE = 'cubic-bezier(.2, .8, .2, 1)';
@@ -10,6 +10,17 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
     const prechargees = new Map();
     let rang = -1;
     let carte = null;
+    let fermeture = null;
+    let enRetour = false;
+
+    const vignetteDe = (i) => document.querySelector(`[data-uuid="${photos[i].uuid}"]`);
+    /** Le mouvement qui pose la grande photo exactement sur une vignette. */
+    const jusqua = (cible) => {
+        const ici = pile.getBoundingClientRect();
+        const x = cible.left + cible.width / 2 - ici.left - ici.width / 2;
+        const y = cible.top + cible.height / 2 - ici.top - ici.height / 2;
+        return `translate(${x}px, ${y}px) scale(${cible.width / ici.width})`;
+    };
 
     const precharger = (i) => {
         if (!photos[i] || prechargees.has(i)) return;
@@ -27,9 +38,21 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
         const image = new Image();
         image.alt = `Photo ${i + 1}`;
         image.draggable = false;
-        image.src = photo.ecran;
-        image.decode().then(() => image.classList.add('prete'), () => {});
-        noeud.append(image);
+        const charger = () => {
+            noeud.classList.remove('pile__photo--ratee');
+            noeud.classList.add('pile__photo--attend');
+            image.src = photo.ecran;
+            image.decode().then(() => image.classList.add('prete'), () => {});
+        };
+        image.addEventListener('load', () => noeud.classList.remove('pile__photo--attend'));
+        image.addEventListener('error', () => noeud.classList.replace('pile__photo--attend', 'pile__photo--ratee'));
+        const reessayer = document.createElement('button');
+        reessayer.type = 'button';
+        reessayer.className = 'pile__reessayer';
+        reessayer.textContent = 'Photo floue ? Réessayer';
+        reessayer.addEventListener('click', charger);
+        noeud.append(image, reessayer);
+        charger();
         return noeud;
     };
 
@@ -72,7 +95,7 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
     };
 
     const aller = (pas, depart = 0) => {
-        if (pas === 0 || !photos[rang + pas]) return false;
+        if (pas === 0 || fermeture || !photos[rang + pas]) return false;
         afficher(rang + pas, Math.sign(pas), depart);
         history.replaceState(history.state, '', `#photo-${photos[rang].uuid}`);
         return true;
@@ -95,24 +118,48 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
         }));
     };
 
-    const montrer = (i) => {
+    const montrer = (i, vignette) => {
+        const depart = vignette?.getBoundingClientRect();
         if (!bande.children.length) remplirBande();
+        fermeture?.cancel();
+        fermeture = null;
+        enRetour = false;
+        boite.classList.remove('visionneuse--part');
         if (!boite.open) boite.showModal();
         afficher(i);
+        if (depart && !calme.matches) carte.animate([{ transform: jusqua(depart) }, { transform: 'none' }], { duration: 340, easing: COURBE });
     };
 
     const fermer = () => {
-        if (!boite.open) return;
-        boite.close();
-        carte?.remove();
-        carte = null;
-        // On retrouve la grille à l'endroit de la dernière photo regardée.
-        document.querySelector(`[data-uuid="${photos[rang].uuid}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        if (!boite.open || fermeture) return;
+        // On retrouve la grille à l'endroit de la dernière photo regardée, et la photo retourne dans sa vignette.
+        const vignette = vignetteDe(rang);
+        vignette?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        const finir = () => {
+            fermeture = null;
+            enRetour = false;
+            boite.close();
+            boite.classList.remove('visionneuse--part');
+            carte?.remove();
+            carte = null;
+        };
+        if (calme.matches || !vignette || !carte) return finir();
+        boite.classList.add('visionneuse--part');
+        fermeture = carte.animate(
+            [{ transform: carte.style.transform || 'none' }, { transform: jusqua(vignette.getBoundingClientRect()) }],
+            { duration: 280, easing: COURBE, fill: 'forwards' },
+        );
+        fermeture.finished.then(finir, () => {});
     };
 
     // Fermer revient en arrière dans l'historique ; arrivé par un lien direct, on nettoie juste l'adresse.
     const quitter = () => {
-        if (history.state?.visionneuse) history.back();
+        // Deux appuis rapides ne doivent pas reculer de deux pages.
+        if (enRetour || fermeture) return;
+        if (history.state?.visionneuse) {
+            enRetour = true;
+            history.back();
+        }
         else {
             history.replaceState(null, '', location.pathname);
             fermer();
@@ -139,7 +186,18 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
         e.preventDefault();
     });
 
-    trouver('original').addEventListener('click', () => quandTelechargee(photos[rang]));
+    const original = trouver('original');
+    original.addEventListener('click', (e) => {
+        if (original.hasAttribute('aria-busy')) return e.preventDefault();
+        if (!navigator.onLine) {
+            e.preventDefault();
+            return dire('Pas de connexion. Réessaie dans un instant.');
+        }
+        quandTelechargee(photos[rang]);
+        dire('La photo arrive dans tes téléchargements.');
+        original.setAttribute('aria-busy', 'true');
+        setTimeout(() => original.removeAttribute('aria-busy'), 1800);
+    });
 
     let minuterie;
     const dire = (texte) => {
@@ -165,20 +223,30 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
     let geste = null;
     scene.addEventListener('pointerdown', (e) => {
         const zoomee = (visualViewport?.scale ?? 1) > 1.05;
-        geste = e.pointerType === 'mouse' || !e.isPrimary || zoomee ? null : { id: e.pointerId, x: e.clientX, dx: 0, t: e.timeStamp };
+        geste = e.pointerType === 'mouse' || !e.isPrimary || zoomee ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, axe: null, t: e.timeStamp };
     });
     scene.addEventListener('pointermove', (e) => {
-        if (geste?.id !== e.pointerId) return;
+        if (geste?.id !== e.pointerId || !carte || fermeture) return;
         geste.dx = e.clientX - geste.x;
+        geste.dy = e.clientY - geste.y;
+        if (!geste.axe && Math.hypot(geste.dx, geste.dy) < 8) return;
+        geste.axe ??= Math.abs(geste.dy) > Math.abs(geste.dx) ? 'y' : 'x';
+        if (geste.axe === 'y') {
+            // Vers le bas, la photo suit et rapetisse. Vers le haut, elle résiste.
+            carte.style.transform = `translateY(${geste.dy * (geste.dy > 0 ? 1 : .2)}px) scale(${1 - Math.min(Math.max(0, geste.dy), 400) / 1600})`;
+            return;
+        }
         const auBout = !photos[rang - Math.sign(geste.dx)];
         carte.style.transform = `translateX(${geste.dx * (auBout ? .25 : 1)}px) rotate(${geste.dx / 60}deg)`;
     });
     const lacher = (e) => {
         if (geste?.id !== e.pointerId) return;
-        const { dx, t } = geste;
+        const { axe, dx, dy, t } = geste;
         geste = null;
-        const vif = Math.abs(dx) / Math.max(1, e.timeStamp - t) > .5;
-        if (e.type === 'pointerup' && (Math.abs(dx) > 70 || (vif && Math.abs(dx) > 24)) && aller(-Math.sign(dx), dx)) return;
+        if (!carte || fermeture) return;
+        const issue = e.type === 'pointerup' ? issueDuGeste(axe, dx, dy, e.timeStamp - t) : null;
+        if (issue === 'fermer') return quitter();
+        if (issue && aller(issue === 'suivante' ? 1 : -1, dx)) return;
         const position = carte.style.transform;
         carte.style.transform = '';
         if (position) carte.animate([{ transform: position }, { transform: 'none' }], { duration: 260, easing: COURBE });
@@ -189,9 +257,9 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
     if (location.hash) depuisAdresse();
 
     return {
-        ouvrir(i) {
+        ouvrir(i, vignette) {
             history.pushState({ visionneuse: true }, '', `#photo-${photos[i].uuid}`);
-            montrer(i);
+            montrer(i, vignette);
         },
     };
 }

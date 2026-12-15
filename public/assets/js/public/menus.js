@@ -1,4 +1,5 @@
 import { aDuNouveau, dernieresVues } from './memoire.js';
+import './reseau.js';
 
 // Les menus déroulants se ferment d'un clic ailleurs ou avec Échap.
 const ouverts = () => document.querySelectorAll('details.menu[open]');

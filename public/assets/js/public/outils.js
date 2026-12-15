@@ -5,6 +5,17 @@ export function poids(octets) {
     return mo >= 1 ? `${Math.round(mo)} Mo` : `${Math.max(1, Math.round(octets / 1024))} Ko`;
 }
 
+/**
+ * Ce que veut un doigt qui se lève : changer de photo, fermer, ou rien.
+ * « axe » vient du début du geste (x, y, ou null si le doigt n'a presque pas bougé). Distances en pixels, durée en ms.
+ */
+export function issueDuGeste(axe, dx, dy, duree) {
+    const franchi = (distance, seuil) => distance > seuil || (distance > 24 && distance / Math.max(1, duree) > .5);
+    if (axe === 'y') return franchi(dy, 110) ? 'fermer' : null;
+    if (axe !== 'x' || !franchi(Math.abs(dx), 70)) return null;
+    return dx < 0 ? 'suivante' : 'precedente';
+}
+
 /** Range des photos (largeur / hauteur) dans la colonne la plus courte, en gardant leur ordre. */
 export function disposerColonnes(ratios, largeur, nombre, ecart) {
     const l = (largeur - ecart * (nombre - 1)) / nombre;
