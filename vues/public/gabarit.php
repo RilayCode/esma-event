@@ -43,7 +43,7 @@ $onglets = [
 <header class="entete">
     <a class="logo" href="<?= $v->url('/') ?>" aria-label="ESMA Photos, accueil"><img src="<?= $v->asset('img/icone-esma.svg') ?>" width="30" height="30" alt=""> ESMA <span>Photos</span></a>
     <nav class="onglets" aria-label="Menu principal">
-        <span class="onglets__pastille" aria-hidden="true"></span>
+        <i class="onglets__pastille" aria-hidden="true"></i>
         <?php foreach ($onglets as $cle => [$chemin, $nom, $icone, $ou]): ?>
             <a class="onglet <?= $ou !== '' ? "onglet--$ou" : '' ?>" href="<?= $v->url($chemin) ?>"<?= $rubrique === $cle ? ' aria-current="page"' : '' ?>><?= $v->icone($icone) ?><span><?= $nom ?></span><?php if ($cle === 'nouveautes'): ?><i class="point" data-point hidden></i><?php endif ?></a>
         <?php endforeach ?>

@@ -31,24 +31,28 @@ main { view-transition-name: page; }
 @keyframes page-revenir { from { opacity: 0; transform: scale(.98); } }
 
 /* ---------- La pastille du menu ----------
-   Une seule pastille sombre glisse d'un onglet à l'autre dès qu'on touche, avant même que la page arrive.
-   Sans JavaScript (.onglets--pret absent), l'onglet courant garde son fond comme avant. */
+   Une seule pastille sombre, posée sous l'onglet courant. Au toucher d'un autre onglet, elle s'étire vers lui comme
+   une goutte, « prend » l'onglet, puis se resserre dessus (animation en JavaScript, fluidite.js).
+   Elle est un <i> : le menu téléphone cache tous ses <span> sauf les icônes.
+   L'onglet courant ne perd son propre fond que si la pastille est bien là : sans elle, il reste marqué comme avant. */
 @media (max-width: 1100px) and (min-width: 721px) { .onglets { position: relative; } }
 .onglets a { position: relative; z-index: 1; }
-.onglets__pastille {
-    position: absolute; left: 0; top: 0; z-index: 0; width: var(--l, 0); height: var(--h, 0); translate: var(--x, 0) var(--y, 0);
-    border-radius: 40px; background: var(--nuit); opacity: 0; scale: .85; pointer-events: none;
-    transition: translate .42s var(--souple), width .42s var(--souple), height .42s var(--souple), opacity .2s, scale .3s var(--souple);
+.onglets > .onglets__pastille {
+    position: absolute; left: 0; top: 0; z-index: 0; display: block; width: var(--l, 0); height: var(--h, 0); translate: var(--x, 0) var(--y, 0);
+    border-radius: 40px; background: var(--nuit); box-shadow: 0 6px 16px #0e152640; opacity: 0; pointer-events: none;
+    transition: opacity .2s;
 }
-.onglets__pastille--la { opacity: 1; scale: 1; }
-.onglets__pastille--sans-elan { transition: none; }
-.onglets--pret a[aria-current] { background: transparent; }
-.onglets--pret a { transition: color .3s .05s, transform .2s var(--souple); }
+.onglets > .onglets__pastille--la { opacity: 1; }
+.onglets:has(> .onglets__pastille--la) a[aria-current] { background: transparent; }
+.onglets--pret a { transition: color .25s, transform .2s var(--souple); }
 /* Pendant le changement, la couleur suit la pastille, pas la page encore affichée. */
 .onglets--change a[aria-current]:not(.onglet--vise) { color: var(--texte-2); }
-.onglets--change a.onglet--vise { color: #fff; }
+.onglets--change a.onglet--vise { color: #fff; transition-delay: .12s; }
 .onglets--pret a:hover:not([aria-current], .onglet--vise) { background: var(--creme); }
 .onglets--change a.onglet--vise:hover { background: transparent; }
+/* D'une page à l'autre, le menu ne se fond pas : la pastille vivante de la nouvelle page continue son glissement. */
+::view-transition-old(menu) { animation: none; opacity: 0; }
+::view-transition-new(menu) { animation: none; }
 
 /* ---------- Barre de chargement ---------- */
 .chargement {
@@ -138,7 +142,7 @@ html:has(.chargement--va) { cursor: progress; }
 
 /* ---------- Mouvement réduit ---------- */
 @media (prefers-reduced-motion: reduce) {
-    .onglets__pastille, .onglets--pret a, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { transition: none; }
+    .onglets--pret a, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { transition: none; }
     .chargement--va { transition: opacity .15s; transform: scaleX(.6); }
     .souvenirs li::after { animation: none; }
     .vignette img, .pile__photo img, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { filter: none !important; }
