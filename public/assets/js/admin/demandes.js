@@ -1,4 +1,4 @@
-import { annoncer, appeler } from './commun.js';
+import { annoncer, appeler, confirmer } from './commun.js';
 
 const liste = document.querySelector('.demandes');
 
@@ -7,6 +7,11 @@ liste.addEventListener('click', async (e) => {
     if (!bouton) return;
     const demande = bouton.closest('.demande');
     const { decision } = bouton.dataset;
+    const titre = demande.querySelector('h2').textContent.trim();
+    const oui = await confirmer(decision === 'accepter'
+        ? { titre: 'Masquer cette photo ?', texte: `${titre} : elle disparaît pour les étudiants. Tu pourras la réafficher depuis son événement.`, bouton: 'Accepter et masquer' }
+        : { titre: 'Refuser la demande ?', texte: `${titre} : la photo reste en ligne et la demande passe dans « Refusées ».`, bouton: 'Refuser la demande' });
+    if (!oui) return;
     for (const b of demande.querySelectorAll('button')) b.disabled = true;
     try {
         const { comptes } = await appeler(`${liste.dataset.api}/${demande.dataset.id}`, { corps: new URLSearchParams({ decision }) });

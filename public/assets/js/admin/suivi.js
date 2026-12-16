@@ -1,4 +1,5 @@
-import { annoncer, appeler, donnees, el } from './commun.js';
+import { annoncer, appeler, confirmer, donnees, el } from './commun.js';
+import { fermer, ouvrir } from './fenetres.js';
 
 const { api, apiPhotos, connexion, etat: initial } = donnees('etat-initial');
 const RAPIDE = 1500;
@@ -86,8 +87,14 @@ function actualiser(carte, photo) {
 
 function actions(photo, couverture) {
     const simple = (action) => () => agir(`${apiPhotos}/${photo.id}/${action}`);
-    const supprimer = ['Supprimer', () => {
-        if (confirm(`Supprimer définitivement la photo ${photo.numero} (${photo.nom}) ? L’original est effacé aussi.`)) simple('supprimer')();
+    const supprimer = ['Supprimer', async () => {
+        const oui = await confirmer({
+            titre: `Supprimer la photo ${photo.numero} ?`,
+            texte: `« ${photo.nom} » et son original seront effacés pour toujours. Pour seulement la cacher aux étudiants, choisis plutôt « Masquer ».`,
+            bouton: 'Supprimer la photo',
+            danger: true,
+        });
+        if (oui && await agir(`${apiPhotos}/${photo.id}/supprimer`)) annoncer(`Photo ${photo.numero} supprimée.`);
     }, true];
     switch (photo.statut) {
         case 'traitee': return [
@@ -127,7 +134,11 @@ async function agir(url, champs = {}) {
 $('relancer').addEventListener('click', () => agir(`${api}/relancer`));
 $('publier').addEventListener('click', async () => {
     const publier = etat.statut !== 'publie';
-    if (!publier && !confirm('Repasser en brouillon ? Les étudiants ne verront plus cet événement.')) return;
+    if (!publier && !await confirmer({
+        titre: 'Repasser en brouillon ?',
+        texte: 'Les étudiants ne verront plus cet événement. Ses photos restent en place : tu pourras le republier quand tu veux.',
+        bouton: 'Repasser en brouillon',
+    })) return;
     if (await agir(`${api}/statut`, { statut: publier ? 'publie' : 'brouillon' })) {
         annoncer(publier ? 'C’est en ligne. Les étudiants voient l’événement.' : 'L’événement est repassé en brouillon.');
     }
@@ -142,7 +153,7 @@ const supprimer = formulaire.querySelector('.bouton--supprimer');
 function verifier() {
     const saisie = champ.value.trim().toLowerCase();
     supprimer.disabled = saisie !== 'supprimer';
-    $('aide-suppression').textContent = 'supprimer'.startsWith(saisie) ? '' : 'Ce n’est pas le bon mot : tape « supprimer ».';
+    $('aide-suppression').textContent = 'supprimer'.startsWith(saisie) ? '' : 'Ce n’est pas le bon mot : tape « supprimer ».';
 }
 
 $('ouvrir-suppression').addEventListener('click', () => {
@@ -150,11 +161,9 @@ $('ouvrir-suppression').addEventListener('click', () => {
     $('nb-supprimees').textContent = `${n} photo${n > 1 ? 's' : ''}`;
     formulaire.reset();
     verifier();
-    fenetre.showModal();
-    champ.focus();
+    ouvrir(fenetre);
 });
-$('fermer-suppression').addEventListener('click', () => fenetre.close());
-fenetre.addEventListener('click', (e) => { if (e.target === fenetre) fenetre.close(); });
+$('fermer-suppression').addEventListener('click', () => fermer(fenetre));
 champ.addEventListener('input', verifier);
 formulaire.addEventListener('submit', () => {
     clearTimeout(minuterie);

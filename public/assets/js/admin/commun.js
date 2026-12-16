@@ -1,3 +1,6 @@
+import { confirmer } from './fenetres.js';
+
+export { confirmer };
 export const csrf = document.querySelector('meta[name=csrf]')?.content ?? '';
 
 export const donnees = (id) => JSON.parse(document.getElementById(id).textContent);
@@ -64,6 +67,9 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') for (const menu of document.querySelectorAll('details.compte[open]')) menu.open = false;
 });
-for (const formulaire of document.querySelectorAll('form[data-confirmer]')) {
-    formulaire.addEventListener('submit', (e) => { if (!confirm(formulaire.dataset.confirmer)) e.preventDefault(); });
+// Une action réussie s'annonce en bas de l'écran et s'efface seule ; un problème reste affiché en haut.
+const reussite = document.querySelector('.alerte--ok[role=status]');
+if (reussite) {
+    annoncer(reussite.textContent.trim());
+    reussite.remove();
 }

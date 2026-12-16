@@ -16,7 +16,7 @@
 .retour { justify-self: start; color: var(--texte-2); margin-bottom: 2px; }
 .retour:hover { color: var(--nuit); }
 h2 { font-size: 20px; letter-spacing: -.1px; }
-h2.grand { font-size: 30px; letter-spacing: -.3px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+h2.grand { font-size: clamp(24px, 6vw, 30px); letter-spacing: -.3px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; overflow-wrap: anywhere; }
 h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spacing: 0; }
 
 /* Outils en haut à droite */
@@ -103,6 +103,7 @@ h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spac
 .depot__cadre { display: grid; justify-items: center; gap: 4px; padding: 26px 16px 34px; border: 2px dashed #0e152647; border-radius: 20px; text-align: center; transition: border-color .25s; }
 .depot__dossier { width: 240px; max-width: 80%; margin-bottom: 22px; transition: transform .4s var(--souple); }
 .depot h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.3px; }
+.depot__choix .bouton { max-width: 100%; white-space: normal; text-align: center; }
 .depot__choix { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
 .depot.survol { background: var(--orange-clair); }
 .depot.survol .depot__cadre { border-color: var(--orange); }
@@ -214,39 +215,67 @@ h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spac
 
 /* Réglages */
 .reglages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; margin: 24px 0; align-items: start; }
-.reglages > .carte { display: grid; gap: 16px; align-content: start; }
+.reglages > .carte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .entete + .alerte { margin-top: 20px; }
 .comptes { display: grid; gap: 8px; margin-inline: -12px; }
 .comptes li { display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 18px; }
 .comptes .moi { background: var(--creme); }
-.comptes li > span:nth-child(2) { flex: 1; min-width: 0; display: grid; overflow: hidden; }
+.comptes__nom { flex: 1; min-width: 0; display: grid; }
+.comptes__nom :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .comptes small { font-size: 13px; color: var(--texte-2); }
 .comptes strong { font-weight: 600; }
-.comptes em { font-style: normal; color: var(--texte-2); }
+.comptes em { flex: none; font-style: normal; color: var(--texte-2); }
+.comptes form { flex: none; }
 .comptes li:not(.moi) .avatar { background: var(--nuit); }
-.ajout form, #mot-de-passe form { display: grid; gap: 14px; justify-items: start; }
-.ajout form { margin-top: 18px; }
-:is(.ajout, #mot-de-passe) .champ { width: 100%; }
-.etablissements form, .ligne-ajout { display: flex; align-items: center; gap: 14px; }
+.reglages__ajout { justify-self: start; max-width: 100%; }
+.reglages .discret b { color: var(--nuit); font-weight: 600; overflow-wrap: anywhere; }
+
+/* Établissements : le nom (qui passe à la ligne s'il est long), son nombre d'événements, puis les actions. */
 .etablissements { display: grid; gap: 8px; }
-:is(.etablissements, .ligne-ajout) input:not([type=hidden]) { flex: 1; min-width: 0; min-height: 44px; padding: 8px 16px; border: 2px solid transparent; border-radius: 14px; background: var(--creme); }
-:is(.etablissements, .ligne-ajout) input:focus { outline: 0; border-color: var(--orange); background: #fff; }
-.etablissements small { color: var(--texte-2); white-space: nowrap; }
+.etablissements li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 60px; padding: 10px 16px 10px 18px; border-radius: 18px; background: var(--creme); }
+.etablissements__nom { flex: 1 1 180px; min-width: 0; display: grid; gap: 1px; }
+.etablissements__nom strong { font-weight: 600; overflow-wrap: anywhere; }
+.etablissements__nom small { font-size: 13px; color: var(--texte-2); }
+.etablissements__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-left: auto; }
+.etablissements__actions :is(button) { padding: 6px 0; font-weight: 600; }
 
 /* Suppression d'un événement */
 .danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 48px; padding: 24px 28px; border: 2px solid #c9321933; border-radius: 24px; }
 .danger > div { flex: 1 1 320px; display: grid; gap: 6px; }
 .bouton--supprimer { background: #c93219; }
 .bouton--supprimer:hover { background: #a92812; }
-.fenetre { width: min(520px, calc(100vw - 32px)); margin: auto; padding: 32px; border: 0; border-radius: 28px; color: var(--nuit); box-shadow: 0 30px 80px #0e152659; }
-.fenetre::backdrop { background: #0e152699; }
-.fenetre[open] { animation: arriver-fenetre .3s var(--souple); }
+.fenetre { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 32px; overflow: auto; border: 0; border-radius: 28px; color: var(--nuit); box-shadow: 0 30px 80px #0e152659; overscroll-behavior: contain; }
+.fenetre::backdrop { background: #0e152699; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.fenetre[open] { animation: arriver-fenetre .32s var(--souple); }
+.fenetre[open]::backdrop { animation: voile-arrive .25s ease-out; }
+.fenetre--sortie[open] { animation: partir-fenetre .2s ease-in forwards; }
+.fenetre--sortie[open]::backdrop { animation: voile-part .2s ease-in forwards; }
 .fenetre form { display: grid; gap: 18px; }
-.fenetre h2 { font-size: 24px; overflow-wrap: anywhere; }
+.fenetre h2 { font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+.fenetre p { color: var(--texte-2); overflow-wrap: anywhere; }
+.fenetre .champ { width: 100%; }
 .fenetre__aide { min-height: 1.4em; color: #c93219; font-size: 13px; font-weight: 600; }
 .fenetre__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 6px; }
-@keyframes arriver-fenetre { from { opacity: 0; transform: translateY(16px) scale(.98); } }
-@media (max-width: 480px) { .fenetre { padding: 24px 20px; } .fenetre__actions .bouton, .danger .bouton { width: 100%; justify-content: center; } }
+.fenetre__actions .bouton { max-width: 100%; }
+/* La confirmation : un signe en tête, nuit pour une action ordinaire, rouge pour ce qui efface. */
+.fenetre--confirmation { width: min(440px, calc(100vw - 32px)); }
+.fenetre--confirmation form { gap: 12px; }
+.fenetre__signe { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 4px; border-radius: 16px; background: var(--creme); }
+.fenetre__signe::before { content: "?"; font-size: 22px; font-weight: 900; }
+.fenetre--danger .fenetre__signe { background: #c932191a; color: #c93219; }
+.fenetre--danger .fenetre__signe::before { content: "!"; }
+.fenetre--confirmation .fenetre__actions { margin-top: 14px; }
+@keyframes arriver-fenetre { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+@keyframes partir-fenetre { to { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes voile-arrive { from { opacity: 0; } }
+@keyframes voile-part { to { opacity: 0; } }
+html:has(.fenetre[open]) { overflow: hidden; }
+@media (max-width: 480px) {
+    .fenetre { padding: 24px 20px; }
+    .fenetre__actions { flex-direction: column-reverse; }
+    .fenetre__actions .bouton, .danger .bouton { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .fenetre[open], .fenetre[open]::backdrop { animation: none; } }
 
 .annonce { position: fixed; left: 50%; bottom: 28px; z-index: 50; translate: -50%; width: max-content; max-width: calc(100vw - 32px); padding: 14px 22px; border-radius: 18px; background: var(--nuit); color: #fff; font-weight: 600; box-shadow: 0 18px 50px #0e152640; animation: arriver .35s var(--souple); }
 .annonce--probleme { background: #c93219; }
@@ -275,8 +304,11 @@ h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spac
     .demande > img { width: 88px; height: 88px; }
     .demande__texte { flex-basis: 60%; }
     .demande__actions { width: 100%; }
-    .etablissements form { flex-wrap: wrap; padding-bottom: 8px; }
-    .etablissements form input:not([type=hidden]) { flex-basis: 100%; }
     .formulaire__ligne { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 420px) { .compteur { min-height: 120px; padding: 18px; } }
+@media (max-width: 420px) {
+    .compteur { min-height: 120px; padding: 18px; }
+    /* Sur un petit écran, un bouton ne dépasse jamais : son texte passe à la ligne. */
+    .panneau .bouton { max-width: 100%; white-space: normal; text-align: center; }
+    .depot__cadre { padding: 22px 12px 28px; }
+}

@@ -292,6 +292,26 @@ final class AdminTest extends CasAvecBase
         self::assertSame(200, $this->obtenir('/admin/reglages')->statut);
     }
 
+    public function test_les_reglages_passent_par_des_fenetres_et_des_confirmations(): void
+    {
+        $this->evenement();
+        $this->poster('/admin/reglages/etablissements', ['nom' => 'ESMA Bouaké']);
+        $page = $this->corps($this->obtenir('/admin/reglages'));
+        // Ajouter, renommer et changer son mot de passe se font dans une fenêtre, ouverte par un bouton.
+        foreach (['fenetre-admin', 'fenetre-etablissement', 'fenetre-renommer', 'fenetre-mot-de-passe'] as $id) {
+            self::assertStringContainsString("<dialog class=\"fenetre\" id=\"$id\"", $page);
+            self::assertStringContainsString("data-fenetre=\"$id\"", $page);
+        }
+        // Supprimer un établissement vide demande confirmation, et le formulaire envoie bien ce que le serveur attend.
+        self::assertMatchesRegularExpression('/data-confirmer="Supprimer «\x{00A0}ESMA Bouaké\x{00A0}» \?"[^>]*data-confirmer-danger>.*name="supprimer" value="1"/su', $page);
+        self::assertStringNotContainsString('class="ligne-ajout"', $page);
+        self::assertStringNotContainsString('<details class="ajout"', $page);
+        // Plus aucune boîte de confirmation du navigateur dans l'admin.
+        foreach (glob(dirname(__DIR__, 2) . '/public/assets/js/admin/*.js') as $script) {
+            self::assertDoesNotMatchRegularExpression('/(?<![\w.])confirm\(/', (string) file_get_contents($script), basename($script));
+        }
+    }
+
     public function test_supprimer_un_evenement_efface_ses_photos_ses_fichiers_et_rien_d_autre(): void
     {
         $ev = $this->evenement();
