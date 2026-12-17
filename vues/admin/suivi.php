@@ -10,7 +10,7 @@
     'etat' => $etat,
 ]) ?>
 <div class="sous-entete">
-    <p class="discret"><?= $v->e($ev['etablissement']) ?> · <?= $v->date($ev['date_evenement']) ?><?= $ev['heure'] ? ' à ' . substr($ev['heure'], 0, 5) : '' ?> · <a class="lien-orange" href="<?= $v->url("/admin/evenements/{$ev['id']}/modifier") ?>">Modifier les infos</a></p>
+    <p class="discret"><?= $v->e($ev['etablissement']) ?> · <?= $v->date($ev['date_evenement']) ?><?= $ev['heure'] ? ' à ' . substr($ev['heure'], 0, 5) : '' ?> · <a class="lien-orange" href="<?= $v->url("/admin/evenements/{$ev['id']}/modifier") ?>" data-fenetre="fenetre-evenement">Modifier les infos</a></p>
     <div class="sous-entete__actions">
         <a class="bouton bouton--creme" href="<?= $v->url("/evenements/{$ev['slug']}") ?>" target="_blank" data-voir-page <?= $ev['statut'] === 'publie' ? '' : 'hidden' ?>>Voir la page</a>
         <a class="bouton bouton--creme" href="<?= $v->url("/admin/evenements/{$ev['id']}/envoi") ?>">+&ensp;Ajouter des photos</a>
@@ -49,3 +49,4 @@
         </div>
     </form>
 </dialog>
+<?= $v->partiel('admin/fenetre-evenement', ['ev' => $ev, 'saisie' => $saisie, 'etablissements' => $etablissements]) ?>

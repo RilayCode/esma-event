@@ -40,6 +40,6 @@ filtrer();
 // Tant que des photos attendent, la page se remet à jour toutes les 10 secondes (sauf pendant une recherche).
 if (document.querySelector('[data-rafraichir]')) {
     setInterval(() => {
-        if (!document.hidden && recherche.value === '' && statut === '' && etablissement.value === '') location.reload();
+        if (!document.hidden && !document.querySelector('dialog[open]') && recherche.value === '' && statut === '' && etablissement.value === '') location.reload();
     }, 10000);
 }
