@@ -52,7 +52,7 @@ $fil = array_map(fn (array $n): array => [
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <div class="ouverture" aria-hidden="true"><span class="ouverture__logo"><img src="<?= $v->asset('img/icone-esma.svg') ?>" width="56" height="56" alt=""></span><span class="ouverture__nom">ESMA <span>Photos</span></span><i class="ouverture__trait"></i></div>
 <header class="entete">
-    <a class="logo" href="<?= $v->url('/') ?>" aria-label="ESMA Photos, accueil"><img src="<?= $v->asset('img/icone-esma.svg') ?>" width="30" height="30" alt=""> ESMA <span>Photos</span></a>
+    <a class="logo" href="<?= $v->url('/') ?>" aria-label="ESMA Photos, accueil"><img src="<?= $v->asset('img/logo-esma-court.svg') ?>" width="121" height="35" alt="ESMA"> <span>Photos</span></a>
     <nav class="onglets" aria-label="Menu principal">
         <i class="onglets__pastille" aria-hidden="true"></i>
         <?php foreach ($onglets as $cle => [$chemin, $nom, $icone, $ou]): ?>

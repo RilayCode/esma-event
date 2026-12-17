@@ -29,6 +29,7 @@ body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center
 
 .connexion__droite { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 32px 20px; }
 .marque { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+.marque img { display: block; height: 35px; width: auto; }
 .marque span { padding: 3px 10px; border-radius: 99px; background: var(--orange); color: #fff; font-size: 12px; font-weight: 600; }
 .connexion__formulaire { display: grid; gap: 14px; width: 100%; max-width: 345px; }
 .connexion__formulaire h1 { font-size: 39.5px; font-weight: 800; letter-spacing: -.03em; text-align: center; }

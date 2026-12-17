@@ -35,6 +35,7 @@ h1 { font-weight: 800; letter-spacing: -.04em; }
 /* En-tête */
 .entete { position: relative; display: flex; align-items: center; max-width: 1440px; min-height: 114px; margin-inline: auto; padding: 30px var(--marge); }
 .logo { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 900; letter-spacing: -.005em; }
+.logo img { display: block; height: 35px; width: auto; }
 .logo span { padding: 4px 10px; border-radius: 99px; background: var(--orange); color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0; }
 .onglets { position: absolute; left: 50%; translate: -50%; display: flex; gap: 4px; padding: 6px; border-radius: 40px; background: #fff; box-shadow: 0 8px 24px #0d14331a; }
 .onglets a { padding: 11px 20px; border-radius: 40px; color: var(--texte-2); font-size: 14px; font-weight: 600; line-height: 17px; transition: background-color .2s, color .2s; }

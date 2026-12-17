@@ -9,7 +9,7 @@
         <img class="connexion__etudiants" src="<?= $v->asset('img/connexion/etudiants.png') ?>" alt="">
     </section>
     <section class="connexion__droite">
-        <p class="marque"><img src="<?= $v->asset('img/icone-esma.svg') ?>" width="32" height="32" alt=""> ESMA <span>Photos</span></p>
+        <p class="marque"><img src="<?= $v->asset('img/logo-esma-court.svg') ?>" width="121" height="35" alt="ESMA"> <span>Photos</span></p>
         <form class="connexion__formulaire" method="post" action="<?= $v->url('/admin/connexion') ?>">
             <?= $v->csrf() ?>
             <h1>Bon retour !</h1>
