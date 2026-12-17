@@ -28,7 +28,9 @@ final class GalerieControleur
     public function accueil(Requete $requete): Reponse
     {
         $evenements = $this->s->evenements->publies();
-        $slug = $requete->texte('evenement');
+        // « Affichage par événement » : les dossiers d'origine, une carte par événement.
+        $dossiers = $requete->texte('vue') === 'dossiers';
+        $slug = $dossiers ? '' : $requete->texte('evenement');
         $choisi = null;
         foreach ($evenements as $ev) {
             if ($ev['slug'] === $slug) {
@@ -40,7 +42,8 @@ final class GalerieControleur
             'evenements' => $evenements,
             'apercus' => $this->s->evenements->apercus(array_column($evenements, 'id')),
             'choisi' => $choisi,
-            'fil' => $evenements === [] ? ['photos' => [], 'suite' => false] : (new ExplorerControleur($this->s))->pageDuFil($choisi, 0),
+            'dossiers' => $dossiers,
+            'fil' => $evenements === [] || $dossiers ? ['photos' => [], 'suite' => false] : (new ExplorerControleur($this->s))->pageDuFil($choisi, 0),
             'ecoles' => count(array_unique(array_column($evenements, 'etablissement_slug'))),
         ]);
     }

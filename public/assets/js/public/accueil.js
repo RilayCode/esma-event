@@ -170,7 +170,7 @@ function demarrer() {
     };
 
     pastilles.addEventListener('click', (e) => {
-        const lien = e.target.closest('.pastille');
+        const lien = e.target.closest('.pastille[data-evenement]');
         if (!lien || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         choisir(lien, true);

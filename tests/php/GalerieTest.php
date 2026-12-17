@@ -153,6 +153,21 @@ final class GalerieTest extends CasAvecBase
         self::assertCount(3, $this->fil(['evenement' => 'inconnu'])['photos'], 'un événement inconnu : tout le site');
     }
 
+    public function test_accueil_affichage_par_evenement_remet_les_dossiers(): void
+    {
+        $this->photo($this->evenement('Gala'));
+        $mosaique = self::visible($this->obtenir('/'));
+        self::assertStringContainsString('data-epingles', $mosaique);
+        self::assertStringContainsString('href="/?vue=dossiers"', $mosaique);
+        self::assertStringNotContainsString('class="albums"', $mosaique);
+
+        $dossiers = self::visible($this->obtenir('/', ['vue' => 'dossiers']));
+        self::assertStringContainsString('class="albums"', $dossiers);
+        self::assertStringContainsString('href="/evenements/gala" aria-label="Gala', $dossiers);
+        self::assertStringNotContainsString('data-epingles', $dossiers);
+        self::assertMatchesRegularExpression('#pastille--dossiers"[^>]*aria-current="true"#', $dossiers);
+    }
+
     public function test_accueil_mosaique_se_lit_page_apres_page(): void
     {
         $gala = $this->evenement('Gala');
