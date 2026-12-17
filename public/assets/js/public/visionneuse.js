@@ -8,8 +8,10 @@ const COURBE = 'cubic-bezier(.2, .8, .2, 1)';
 /**
  * La photo en grand, à la Pinterest : la photo en haut (flèches, balayage, cadres sur les visages), ses actions dessous,
  * puis « Explorer davantage » au fil du défilement. Adresse partageable et bouton Retour du téléphone.
+ * options.legende(photo) : écrit le titre de chaque photo à la place du « 3 / 48 » (accueil, liste qui grandit) ;
+ * options.approche(i) : prévient quand on arrive près de la fin de la liste, pour charger la suite.
  */
-export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee) {
+export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee, options = {}) {
     const trouver = (nom) => boite.querySelector(`[data-${nom}]`);
     const [scene, pile, suivante] = ['scene', 'pile', 'suivante'].map(trouver);
     const prechargees = new Map();
@@ -84,7 +86,8 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
             carte.animate([{ transform: `rotate(${sens * 4}deg) scale(.95)` }, { transform: 'none' }], { duration: 320, easing: COURBE });
         } else ancienne?.remove();
 
-        trouver('rang').textContent = `${i + 1} / ${photos.length}`;
+        trouver('rang').textContent = options.legende ? options.legende(photo) : `${i + 1} / ${photos.length}`;
+        options.approche?.(i);
         trouver('original').href = `${adressePhotos}${photo.uuid}/original`;
         trouver('original-poids').textContent = poids(photo.poids);
         trouver('retrait').href = `${adressePhotos}${photo.uuid}/retrait`;
@@ -195,7 +198,7 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
             history.back();
         }
         else {
-            history.replaceState(null, '', location.pathname);
+            history.replaceState(null, '', location.pathname + location.search);
             fermer();
         }
     };
@@ -293,6 +296,9 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
     if (location.hash) depuisAdresse();
 
     return {
+        depuisAdresse() {
+            if (location.hash.startsWith('#photo-')) depuisAdresse();
+        },
         ouvrir(i, vignette) {
             history.pushState({ visionneuse: true }, '', `#photo-${photos[i].uuid}`);
             montrer(i, vignette);

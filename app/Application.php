@@ -96,6 +96,7 @@ final class Application
         $r->ajouter('GET', '/evenements/{slug}', $galerie->evenement(...));
         $r->ajouter('POST', '/evenements/{slug}/zip', $galerie->zip(...));
         $r->ajouter('GET', '/photos/{uuid}/original', $galerie->original(...));
+        $r->ajouter('GET', '/fil', $explorer->fil(...));
         $r->ajouter('GET', '/photos/{uuid}/semblables', $explorer->semblables(...));
         $r->ajouter('GET', '/photos/{uuid}/retrait', $galerie->formulaireRetrait(...));
         $r->ajouter('POST', '/photos/{uuid}/retrait', $galerie->demanderRetrait(...));

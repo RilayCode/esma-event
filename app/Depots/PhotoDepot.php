@@ -63,6 +63,36 @@ final class PhotoDepot
         return $requete->fetchAll();
     }
 
+    /**
+     * Le fil de l'accueil, façon Pinterest. Un événement : ses photos dans l'ordre de la prise de vue.
+     * Tout : les événements alternent (une photo de chacun, du plus récent au plus ancien, puis on recommence),
+     * et dans chaque événement l'ordre change chaque jour (« graine ») mais reste le même d'une page à l'autre.
+     */
+    public function fil(?int $evenementId, string $graine, int $debut, int $nombre): array
+    {
+        $champs = 'p.id, p.uuid, p.evenement_id, p.largeur, p.hauteur, p.couleur_attente, p.poids, e.titre, e.slug';
+        $limite = ' LIMIT ' . max(0, $nombre) . ' OFFSET ' . max(0, $debut);
+        if ($evenementId !== null) {
+            $requete = $this->pdo->prepare(
+                "SELECT $champs FROM photos p JOIN evenements e ON e.id = p.evenement_id
+                 WHERE p.evenement_id = ? AND p.statut = 'traitee' AND e.statut = 'publie'
+                 ORDER BY p.date_prise IS NULL, p.date_prise, p.nom_origine, p.id" . $limite
+            );
+            $requete->execute([$evenementId]);
+            return $requete->fetchAll();
+        }
+        $requete = $this->pdo->prepare(
+            "SELECT $champs FROM (
+                SELECT p.*, ROW_NUMBER() OVER (PARTITION BY p.evenement_id ORDER BY CRC32(CONCAT(p.uuid, ?)), p.id) AS tour
+                FROM photos p WHERE p.statut = 'traitee'
+             ) p JOIN evenements e ON e.id = p.evenement_id
+             WHERE e.statut = 'publie'
+             ORDER BY p.tour, e.date_evenement DESC, e.id DESC" . $limite
+        );
+        $requete->execute([$graine]);
+        return $requete->fetchAll();
+    }
+
     /** La photo d'où part « Explorer davantage », avec son établissement. */
     public function pourExplorer(string $uuid): ?array
     {

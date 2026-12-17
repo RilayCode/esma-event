@@ -46,3 +46,13 @@ export function cadrageVisage(visage, ratio, taille) {
     const arrondi = (n) => Math.round(n * 10) / 10;
     return { taille: `${arrondi(largeur)}px ${arrondi(echelle)}px`, position: `${arrondi(taille / 2 - centreX)}px ${arrondi(taille / 2 - centreY)}px` };
 }
+
+/** Combien de colonnes pour l'accueil : 2 sur un téléphone, jusqu'à 6 sur un grand écran. */
+export function colonnesAccueil(largeur) {
+    return Math.min(6, Math.max(2, Math.round(largeur / 230)));
+}
+
+/** Une photo de l'accueil a une ligne de légende dessous : son « ratio » de case inclut ce pied. */
+export function ratioAvecPied(ratio, largeurColonne, pied) {
+    return largeurColonne / (largeurColonne / ratio + pied);
+}

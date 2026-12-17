@@ -17,6 +17,7 @@ use EsmaPhotos\Visages\MoteurIndisponible;
 final class ExplorerControleur
 {
     public const PAR_PAGE = 24;
+    public const FIL_PAR_PAGE = 30;
 
     public function __construct(private readonly Services $s)
     {
@@ -60,6 +61,24 @@ final class ExplorerControleur
         ]);
     }
 
+    /** GET /fil?page=&evenement= : la suite du fil de l'accueil, au fil du défilement. */
+    public function fil(Requete $requete): Reponse
+    {
+        $slug = $requete->texte('evenement');
+        $ev = $slug !== '' ? $this->s->evenements->trouverPublie($slug) : null;
+        return Reponse::json($this->pageDuFil($ev, max(0, min(500, (int) ($requete->get['page'] ?? 0)))));
+    }
+
+    /** Une page du fil : tout le site, ou un seul événement. La première est aussi posée dans la page d'accueil. */
+    public function pageDuFil(?array $evenement, int $page): array
+    {
+        $photos = $this->s->photos->fil($evenement ? (int) $evenement['id'] : null, date('Y-m-d'), $page * self::FIL_PAR_PAGE, self::FIL_PAR_PAGE + 1);
+        return [
+            'photos' => array_map($this->photo(...), array_slice($photos, 0, self::FIL_PAR_PAGE)),
+            'suite' => count($photos) > self::FIL_PAR_PAGE,
+        ];
+    }
+
     /** Les photos visibles de la personne, de la plus ressemblante à la moins, sans la photo de départ. */
     private function personne(?int $visage, int $photoId): array
     {
@@ -87,6 +106,7 @@ final class ExplorerControleur
             'titre' => $photo['titre'],
             'poids' => (int) $photo['poids'],
             'couleur' => $photo['couleur_attente'] ?? '#eae2d6',
+            'fond' => $photo['couleur_attente'] ?? '#eae2d6',
             'ratio' => $photo['largeur'] && $photo['hauteur'] ? round($photo['largeur'] / $photo['hauteur'], 4) : 1.5,
         ];
     }

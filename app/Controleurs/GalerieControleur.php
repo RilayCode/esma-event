@@ -14,7 +14,6 @@ use EsmaPhotos\Services;
 final class GalerieControleur
 {
     public const PHOTOS_PAR_ARCHIVE = 100;
-    private const EVENEMENTS_PAR_PAGE = 8;
     private const DEMANDES_PAR_PHOTO = 3;
     public const NOUVEAUTES = 20;
 
@@ -22,28 +21,27 @@ final class GalerieControleur
     {
     }
 
+    /**
+     * L'accueil façon Pinterest : les photos de tous les événements en mosaïque, chargées au fil du défilement
+     * (js/public/accueil.js, GET /fil), et une pastille par événement pour n'en garder qu'un.
+     */
     public function accueil(Requete $requete): Reponse
     {
-        $tous = $this->s->evenements->publies();
-        $ecole = $requete->texte('ecole');
-        $annee = $requete->texte('annee');
-        $choisis = array_values(array_filter($tous, static fn (array $ev): bool =>
-            ($ecole === '' || $ev['etablissement_slug'] === $ecole) && ($annee === '' || str_starts_with($ev['date_evenement'], "$annee-"))));
-        $visibles = $requete->texte('tout') === '1' ? $choisis : array_slice($choisis, 0, self::EVENEMENTS_PAR_PAGE);
-
-        $annees = array_values(array_unique(array_map(static fn (array $ev): string => substr($ev['date_evenement'], 0, 4), $tous)));
-        $ecoles = array_column($tous, 'etablissement', 'etablissement_slug');
-        asort($ecoles);
-        return $this->page('accueil', 'Événements', [
+        $evenements = $this->s->evenements->publies();
+        $slug = $requete->texte('evenement');
+        $choisi = null;
+        foreach ($evenements as $ev) {
+            if ($ev['slug'] === $slug) {
+                $choisi = $ev;
+            }
+        }
+        return $this->page('accueil', $choisi['titre'] ?? 'Événements', [
             'rubrique' => 'evenements',
-            'evenements' => $visibles,
-            'apercus' => $this->s->evenements->apercus(array_column($visibles, 'id')),
-            'nbCaches' => count($choisis) - count($visibles),
-            'nbTotal' => count($tous),
-            'ecoles' => $ecoles,
-            'annees' => $annees,
-            'ecole' => $ecole,
-            'annee' => $annee,
+            'evenements' => $evenements,
+            'apercus' => $this->s->evenements->apercus(array_column($evenements, 'id')),
+            'choisi' => $choisi,
+            'fil' => $evenements === [] ? ['photos' => [], 'suite' => false] : (new ExplorerControleur($this->s))->pageDuFil($choisi, 0),
+            'ecoles' => count(array_unique(array_column($evenements, 'etablissement_slug'))),
         ]);
     }
 

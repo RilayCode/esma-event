@@ -106,26 +106,67 @@ final class GalerieTest extends CasAvecBase
         self::assertStringContainsString('Les premières photos arrivent bientôt', self::corps($reponse));
     }
 
-    public function test_accueil_filtre_par_ecole_et_par_annee(): void
+    private function fil(array $get = []): array
     {
-        $cocody = $this->creerEtablissement('ESMA Cocody');
-        $this->photo($this->evenement('Gala Plateau 2026'));
-        $this->photo($this->evenement('Gala Cocody 2026', etablissement: $cocody));
-        $this->photo($this->evenement('Gala Cocody 2025', '2025-06-01', etablissement: $cocody));
-        $slug = $this->pdo->query("SELECT slug FROM etablissements WHERE id = $cocody")->fetchColumn();
-        $html = self::visible($this->obtenir('/', ['ecole' => $slug, 'annee' => '2026']));
-        self::assertStringContainsString('Gala Cocody 2026', $html);
-        self::assertStringNotContainsString('Gala Plateau 2026', $html);
-        self::assertStringNotContainsString('Gala Cocody 2025', $html);
+        $reponse = $this->obtenir('/fil', $get);
+        self::assertSame(200, $reponse->statut);
+        return json_decode(self::corps($reponse), true, flags: JSON_THROW_ON_ERROR);
     }
 
-    public function test_accueil_montre_huit_evenements_puis_tous(): void
+    public function test_accueil_mosaique_alterne_les_evenements_le_plus_recent_d_abord(): void
     {
-        for ($i = 1; $i <= 9; $i++) {
-            $this->photo($this->evenement("Album $i", "2026-01-0$i"));
+        $ancien = $this->evenement('Gala 2025', '2025-06-01');
+        $recent = $this->evenement('Gala 2026', '2026-06-01');
+        $brouillon = $this->evenement('Brouillon', statut: 'brouillon');
+        $a = [$this->photo($ancien), $this->photo($ancien), $this->photo($ancien)];
+        $r = [$this->photo($recent), $this->photo($recent)];
+        $this->photo($brouillon);
+        $this->photo($recent, statut: 'masquee');
+
+        $uuids = array_column($this->fil()['photos'], 'uuid');
+        self::assertCount(5, $uuids);
+        // Une de chaque, le plus récent d'abord, puis on recommence.
+        self::assertContains($uuids[0], $r);
+        self::assertContains($uuids[1], $a);
+        self::assertContains($uuids[2], $r);
+        self::assertContains($uuids[3], $a);
+        self::assertContains($uuids[4], $a);
+        self::assertSame($uuids, array_column($this->fil()['photos'], 'uuid'), 'même ordre d\'une visite à l\'autre dans la journée');
+
+        $html = self::visible($this->obtenir('/'));
+        self::assertStringContainsString('id="fil-accueil"', $html);
+        self::assertStringContainsString('data-evenement="gala-2026"', $html);
+        self::assertStringNotContainsString('Brouillon', $html);
+    }
+
+    public function test_accueil_une_pastille_garde_un_seul_evenement_et_mene_a_son_dossier(): void
+    {
+        $gala = $this->evenement('Gala');
+        $soiree = $this->evenement('Soirée');
+        $photos = [$this->photo($gala, prise: '2026-12-12 20:00:00'), $this->photo($gala, prise: '2026-12-12 19:00:00')];
+        $this->photo($soiree);
+
+        self::assertSame([$photos[1], $photos[0]], array_column($this->fil(['evenement' => 'gala'])['photos'], 'uuid'), 'dans l\'ordre de la prise de vue');
+        $html = self::visible($this->obtenir('/', ['evenement' => 'gala']));
+        self::assertMatchesRegularExpression('#data-evenement="gala"[^>]*aria-current="true"#', $html);
+        self::assertStringContainsString('href="/evenements/gala">Ouvrir le dossier', $html);
+        self::assertCount(3, $this->fil(['evenement' => 'inconnu'])['photos'], 'un événement inconnu : tout le site');
+    }
+
+    public function test_accueil_mosaique_se_lit_page_apres_page(): void
+    {
+        $gala = $this->evenement('Gala');
+        for ($i = 0; $i < 35; $i++) {
+            $this->photo($gala);
         }
-        self::assertStringNotContainsString('/evenements/album-1"', self::visible($this->obtenir('/')));
-        self::assertStringContainsString('/evenements/album-1"', self::corps($this->obtenir('/', ['tout' => '1'])));
+        $premiere = $this->fil();
+        $seconde = $this->fil(['page' => '1']);
+        self::assertCount(30, $premiere['photos']);
+        self::assertTrue($premiere['suite']);
+        self::assertCount(5, $seconde['photos']);
+        self::assertFalse($seconde['suite']);
+        self::assertCount(35, array_unique([...array_column($premiere['photos'], 'uuid'), ...array_column($seconde['photos'], 'uuid')]));
+        self::assertStringContainsString('/evenements/gala#photo-', $premiere['photos'][0]['lien']);
     }
 
     public function test_page_evenement_liste_les_photos_visibles_dans_l_ordre_de_prise(): void

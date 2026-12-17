@@ -81,6 +81,45 @@ h1 { font-weight: 800; letter-spacing: -.04em; }
 .menu__liste p { padding: 8px 14px; }
 @keyframes ouvrir { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
 
+/* L'accueil façon Pinterest (js/public/accueil.js) : pastilles d'événements, puis la mosaïque de toutes les photos. */
+.pastilles { position: sticky; top: 0; z-index: 4; display: flex; gap: 10px; margin: 26px calc(-1 * var(--marge)) 0; padding: 12px var(--marge); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--marge); background: linear-gradient(var(--creme) 80%, #f6f1ea00); }
+.pastilles::-webkit-scrollbar { display: none; }
+.pastille { flex: none; display: inline-flex; align-items: center; gap: 9px; max-width: 260px; min-height: 46px; padding: 5px 18px 5px 5px; border-radius: 40px; background: #fff; box-shadow: inset 0 0 0 1px var(--bordure); font-size: 14px; font-weight: 600; transition: background-color .2s, color .2s, transform .2s var(--souple); }
+.pastille--tout { padding-inline: 22px; }
+.pastille img { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.pastille span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pastille:hover { background: var(--creme-fonce); }
+.pastille:active { transform: scale(.96); }
+.pastille[aria-current] { background: var(--nuit); color: #fff; box-shadow: none; }
+.dossier-choisi { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 8px; padding: 14px 14px 14px 24px; border-radius: 28px; background: #fff; box-shadow: 0 6px 18px #0d143312; animation: monter .35s var(--souple); }
+.dossier-choisi[hidden] { display: none; }
+.dossier-choisi p { display: grid; gap: 2px; min-width: 0; }
+.dossier-choisi strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
+.dossier-choisi small { color: var(--texte-2); font-size: 13px; }
+.dossier-choisi .bouton { flex: none; }
+.epingles { position: relative; min-height: 60vh; margin-top: 22px; }
+.epingles:empty[aria-busy] { background: radial-gradient(circle at 50% 120px, #0e15260f 0 26px, transparent 27px); }
+.epingle { position: absolute; display: grid; grid-template-rows: minmax(0, 1fr) 34px; animation: monter .45s var(--souple) backwards; }
+.epingle:has(details[open]) { z-index: 3; }
+.epingle__image { display: block; border-radius: 22px; overflow: hidden; background: var(--fond); transition: transform .2s var(--souple); }
+.epingle__image img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s ease-out; }
+.epingle__image img.prete { opacity: 1; }
+.epingle__image:hover img { filter: brightness(.9); }
+.epingle__image:active { transform: scale(.97); }
+.epingle__pied { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; padding-left: 6px; }
+.epingle__pied > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--texte-2); }
+.epingle__menu summary { display: grid; place-items: center; width: 34px; height: 30px; border-radius: 12px; font-size: 20px; font-weight: 800; line-height: 0; letter-spacing: 1px; cursor: pointer; list-style: none; }
+.epingle__menu summary::-webkit-details-marker { display: none; }
+.epingle__menu summary:hover, .epingle__menu[open] summary { background: var(--creme-fonce); }
+/* Le menu se cale sur la photo (pas sur le bouton), du côté où il a la place. */
+.epingle__menu { position: static; }
+.epingle__menu .menu__liste { top: calc(100% + 2px); right: 0; left: auto; min-width: 200px; }
+.epingle__menu--gauche .menu__liste { right: auto; left: 0; }
+.epingles__fin { padding: 34px 0 10px; text-align: center; font-size: 14px; color: var(--texte-2); }
+.epingles__reessayer { font-weight: 700; color: var(--orange); text-decoration: underline; text-underline-offset: 3px; }
+.accueil .visionneuse__rang strong { display: block; max-width: min(46vw, 520px); overflow: hidden; text-overflow: ellipsis; }
+.accueil .visionneuse__rang small { display: none !important; }
+
 .albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 30px 40px; margin-top: 32px; }
 .albums a { display: block; border-radius: 12px; }
 .accueil__pied { margin-top: 48px; }
@@ -387,6 +426,14 @@ body:has(.visionneuse[open]) { overflow: hidden; }
     .filtres:has([open]) { overflow: visible; flex-wrap: wrap; }
     .filtre { padding: 9px 16px; font-size: 13px; }
     .albums { grid-template-columns: 1fr 1fr; gap: 19px 14px; margin-top: 22px; }
+    .pastilles { gap: 8px; margin-top: 14px; padding-block: 10px; }
+    .pastille { min-height: 42px; max-width: 200px; padding-right: 14px; font-size: 13px; }
+    .pastille img { width: 32px; height: 32px; }
+    .dossier-choisi { display: grid; padding: 16px; border-radius: 24px; }
+    .dossier-choisi .bouton { width: 100%; }
+    .epingles { margin-top: 14px; }
+    .epingle__image { border-radius: 18px; }
+    .accueil .visionneuse__rang strong { max-width: 100%; }
     .accueil__pied { margin-top: 30px; text-align: center; }
 
     .retour { width: 48px; height: 48px; justify-content: center; border-radius: 50%; background: #fff; box-shadow: 0 6px 16px #0d14331f; color: var(--nuit); }
