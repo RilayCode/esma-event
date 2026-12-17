@@ -157,6 +157,9 @@ final class EvenementDepot
         // Repasser par le brouillon ne refait pas une nouveauté : la première date de publication reste.
         $this->pdo->prepare("UPDATE evenements SET statut = ?, publie_le = IF(? = 'publie', COALESCE(publie_le, NOW()), publie_le) WHERE id = ?")
             ->execute([$statut, $statut, $id]);
+        if ($statut === 'publie') {
+            (new PushDepot($this->pdo))->annoncerEvenement($id);
+        }
     }
 
     public function definirCouverture(int $id, int $photoId): void

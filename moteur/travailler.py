@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pymysql
 
-from esma_moteur import base, config, travailleur
+from esma_moteur import base, config, push, travailleur
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "esma-photos.ini"
 PAUSE = 2
@@ -16,6 +16,9 @@ journal = logging.getLogger("esma.travailleur")
 
 def vider_la_file(cnx, reglages) -> None:
     while travailleur.traiter_une(cnx, reglages):
+        pass
+    # Les notifications d'un album publié partent dès qu'un travailleur est libre.
+    while push.envoyer_en_attente(cnx, reglages):
         pass
 
 

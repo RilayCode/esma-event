@@ -45,7 +45,7 @@ try {
     }
 
     $moteurVisages = new MoteurVisagesHttp($config['visage']['adresse'] ?? 'http://127.0.0.1:8765');
-    $application = new Application(Db::connexion($config), $config['chemins'], $base, $moteurVisages);
+    $application = new Application(Db::connexion($config), $config['chemins'], $base, $moteurVisages, $config['push']['cle_publique'] ?? '');
     $reponse = $application->traiter($requete);
 } catch (Throwable $e) {
     error_log('ESMA Photos : ' . $e);

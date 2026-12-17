@@ -545,3 +545,44 @@ body:has(.visionneuse[open]) { overflow: hidden; }
 .galerie-tel__fermer { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f1ebe3; font-size: 22px; line-height: 1; }
 @keyframes feuille-monte { from { translate: 0 100%; } }
 @media (prefers-reduced-motion: reduce) { .galerie-tel { animation: none; } }
+
+/* Installer l'application et activer les notifications (installation.js) : une feuille en bas de l'écran. */
+.installation { position: fixed; inset: auto 0 0; width: 100%; max-width: 460px; margin: 0 auto; padding: 28px 22px calc(20px + env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: #fff; color: inherit; text-align: center; box-shadow: 0 -12px 40px #0d143326; animation: feuille-monte .35s cubic-bezier(.2, .8, .2, 1); }
+.installation::backdrop { background: #0e152680; }
+.installation h2 { margin: 6px 30px 10px; font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+.installation p { margin: 0 0 16px; color: var(--texte-2); font-size: 15px; }
+.installation__icone { display: block; width: 64px; height: 64px; margin: 0 auto 6px; border-radius: 16px; box-shadow: 0 6px 18px #0d143322; }
+.installation__atouts { margin: 0 0 18px; padding: 0; list-style: none; text-align: left; }
+.installation__atouts li { position: relative; padding: 8px 0 8px 30px; font-size: 15px; }
+.installation__atouts li::before { content: "✓"; position: absolute; left: 4px; color: var(--orange); font-weight: 900; }
+.installation__action { width: 100%; min-height: 52px; font-size: 16px; }
+.installation__plus-tard { display: block; margin: 10px auto 0; padding: 8px 14px; border: 0; background: none; color: var(--texte-2); font: inherit; font-size: 14px; }
+.installation__fermer { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f1ebe3; font-size: 22px; line-height: 1; }
+
+/* Le tutoriel iPhone : des diapos qu'on fait glisser, ou « Suivant ». */
+.tuto { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -22px 8px; }
+.tuto::-webkit-scrollbar { display: none; }
+.tuto__diapo { flex: 0 0 100%; padding: 0 22px; scroll-snap-align: center; }
+.tuto__diapo h3 { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 6px; font-size: 17px; font-weight: 800; }
+.tuto__diapo h3 b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 14px; }
+.tuto__diapo p { margin: 0; min-height: 3em; }
+.tuto__diapo svg { vertical-align: -5px; color: #1677ff; }
+.tuto__image { display: grid; place-items: center; height: 150px; border-radius: 20px; background: #f6f1ea; overflow: hidden; }
+.tuto__cible { position: relative; border-radius: 12px; animation: tuto-cible 1.6s ease-in-out infinite; }
+@keyframes tuto-cible { 50% { box-shadow: 0 0 0 6px #fe570955; } }
+.tuto__barre { display: flex; align-items: center; justify-content: space-around; width: 86%; padding: 14px 8px; border-radius: 16px; background: #fff; color: #1677ff; font-size: 22px; box-shadow: 0 4px 14px #0d143314; }
+.tuto__barre .tuto__cible { display: grid; place-items: center; width: 40px; height: 40px; }
+.tuto__menu { width: 82%; border-radius: 14px; background: #fff; text-align: left; box-shadow: 0 4px 14px #0d143314; }
+.tuto__menu p { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 11px 14px; border-bottom: 1px solid #eee; color: #0d1433; font-size: 14px; }
+.tuto__menu p:last-child { border: 0; font-weight: 700; }
+.tuto__ajout { position: relative; width: 82%; height: 120px; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px #0d143314; }
+.tuto__ajout > span, .tuto__ajout > b { position: absolute; top: 10px; font-size: 14px; color: #1677ff; }
+.tuto__ajout > span { left: 14px; }
+.tuto__ajout > b { right: 10px; padding: 2px 6px; }
+.tuto__ajout > div, .tuto__ecran { display: grid; justify-items: center; gap: 4px; padding-top: 40px; font-size: 12px; }
+.tuto__ecran { padding: 0; }
+.tuto__ajout p, .tuto__ecran p { margin: 0; min-height: 0; color: #0d1433; font-size: 12px; }
+.tuto__points { display: flex; justify-content: center; gap: 6px; margin: 4px 0 16px; }
+.tuto__points i { width: 7px; height: 7px; border-radius: 99px; background: #e2d9cd; transition: width .25s, background-color .25s; }
+.tuto__points i.actif { width: 20px; background: var(--orange); }
+@media (prefers-reduced-motion: reduce) { .installation, .tuto__cible { animation: none; } }

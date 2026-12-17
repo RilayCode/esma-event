@@ -9,6 +9,7 @@ use EsmaPhotos\Depots\EtablissementDepot;
 use EsmaPhotos\Depots\EvenementDepot;
 use EsmaPhotos\Depots\PhotoDepot;
 use EsmaPhotos\Depots\TacheDepot;
+use EsmaPhotos\Depots\PushDepot;
 use EsmaPhotos\Depots\VisageDepot;
 use EsmaPhotos\Envoi\ServiceEnvoi;
 use EsmaPhotos\Galerie\GestionPhotos;
@@ -35,9 +36,10 @@ final class Services
     public readonly Vue $vue;
     public readonly VisageDepot $visages;
     public readonly MoteurVisages $moteurVisages;
+    public readonly PushDepot $push;
 
     /** @param array{stockage:string, medias:string} $chemins */
-    public function __construct(PDO $pdo, array $chemins, string $base, ?MoteurVisages $moteurVisages = null)
+    public function __construct(PDO $pdo, array $chemins, string $base, ?MoteurVisages $moteurVisages = null, string $clePush = '')
     {
         $this->auth = new Auth($pdo);
         $this->admins = new AdminDepot($pdo);
@@ -50,8 +52,10 @@ final class Services
         $this->gestionPhotos = new GestionPhotos($this->photos, $this->stockage, $chemins['medias']);
         $this->envoi = new ServiceEnvoi($pdo, $this->photos, $this->taches, $this->stockage, $chemins['stockage'] . '/temp');
         $this->vue = new Vue($base);
+        $this->vue->partager('clePush', $clePush);
         $this->visages = new VisageDepot($pdo);
         $this->moteurVisages = $moteurVisages ?? new MoteurVisagesHttp();
+        $this->push = new PushDepot($pdo);
     }
 
     public function evenement(string $id): array

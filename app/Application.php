@@ -7,6 +7,7 @@ use EsmaPhotos\Controleurs\ConnexionControleur;
 use EsmaPhotos\Controleurs\DemandesControleur;
 use EsmaPhotos\Controleurs\EvenementsControleur;
 use EsmaPhotos\Controleurs\ExplorerControleur;
+use EsmaPhotos\Controleurs\NotificationsControleur;
 use EsmaPhotos\Controleurs\GalerieControleur;
 use EsmaPhotos\Controleurs\PhotosControleur;
 use EsmaPhotos\Controleurs\ReglagesControleur;
@@ -24,9 +25,9 @@ final class Application
     private readonly Routeur $routeur;
 
     /** @param array{stockage:string, medias:string} $chemins */
-    public function __construct(PDO $pdo, array $chemins, string $base, ?MoteurVisages $moteurVisages = null)
+    public function __construct(PDO $pdo, array $chemins, string $base, ?MoteurVisages $moteurVisages = null, string $clePush = '')
     {
-        $this->services = new Services($pdo, $chemins, $base, $moteurVisages);
+        $this->services = new Services($pdo, $chemins, $base, $moteurVisages, $clePush);
         $this->routeur = $this->routes();
     }
 
@@ -43,7 +44,8 @@ final class Application
             $route = $this->routeur->resoudre($requete->methode, $requete->chemin)
                 ?? throw new ErreurHttp(404, "Cette page n'existe pas.");
             // Le ZIP ne fait que lire des photos publiques : il n'y a rien à protéger, et la galerie reste sans cookie.
-            if ($requete->methode === 'POST' && !str_ends_with($requete->chemin, '/zip')) {
+            // L'abonnement aux notifications non plus : un autre site ne pourrait abonner que ses propres appareils.
+            if ($requete->methode === 'POST' && !str_ends_with($requete->chemin, '/zip') && !str_starts_with($requete->chemin, '/notifications/')) {
                 Csrf::verifier($requete->jeton());
             }
             if ($reserve && !$requete->estApi()) {
@@ -90,6 +92,7 @@ final class Application
         $reglages = new ReglagesControleur($s);
         $visages = new VisagesControleur($s);
         $explorer = new ExplorerControleur($s);
+        $notifications = new NotificationsControleur($s);
 
         $r = new Routeur();
         $r->ajouter('GET', '/', $galerie->accueil(...));
@@ -97,6 +100,8 @@ final class Application
         $r->ajouter('POST', '/evenements/{slug}/zip', $galerie->zip(...));
         $r->ajouter('GET', '/photos/{uuid}/original', $galerie->original(...));
         $r->ajouter('GET', '/fil', $explorer->fil(...));
+        $r->ajouter('POST', '/notifications/abonnement', $notifications->abonner(...));
+        $r->ajouter('POST', '/notifications/desabonnement', $notifications->desabonner(...));
         $r->ajouter('GET', '/photos/{uuid}/semblables', $explorer->semblables(...));
         $r->ajouter('GET', '/photos/{uuid}/retrait', $galerie->formulaireRetrait(...));
         $r->ajouter('POST', '/photos/{uuid}/retrait', $galerie->demanderRetrait(...));

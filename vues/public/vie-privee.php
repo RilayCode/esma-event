@@ -18,7 +18,7 @@
             <li class="carte carte--orange"><b>02</b><h2>Comment marche la recherche</h2><p>Pour chaque photo publiée, on calcule une « empreinte » des visages. Ton selfie est comparé à ces empreintes.</p></li>
         <?php else: ?>
             <li class="carte carte--ciel"><b>01</b><h2>Qui voit les photos</h2><p>Le site est ouvert à tous : les photos publiées par l’école sont visibles par toute personne qui ouvre le site.</p></li>
-            <li class="carte carte--orange"><b>02</b><h2>Ce qu’on garde sur toi</h2><p>Rien. Pas de compte, pas de publicité, pas de suivi. La liste « Mes photos » reste dans ton appareil. Un cookie technique sert seulement au formulaire de retrait.</p></li>
+            <li class="carte carte--orange"><b>02</b><h2>Ce qu’on garde sur toi</h2><p>Rien. Pas de compte, pas de publicité, pas de suivi. La liste « Mes photos » reste dans ton appareil. Un cookie technique sert seulement au formulaire de retrait. Si tu actives les notifications, on garde seulement l’adresse d’envoi que donne ton téléphone, sans ton nom ; tu peux les couper à tout moment dans les réglages du téléphone.</p></li>
         <?php endif ?>
         <li class="carte carte--creme"><b>03</b><h2>Retirer une photo</h2><p>Sur chaque photo, « Retirer cette photo » envoie une demande à l’équipe de l’école.</p></li>
         <?php if ($rechercheVisage): ?>

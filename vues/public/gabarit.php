@@ -7,6 +7,13 @@
     <?php // Les photos montrent des étudiants : elles restent hors des moteurs de recherche. ?>
     <meta name="robots" content="noindex">
     <meta name="esma-base" content="<?= $v->e($v->url('')) ?>">
+    <?php if (!empty($clePush)): ?><meta name="esma-push" content="<?= $v->e($clePush) ?>"><?php endif ?>
+    <?php // Installable sur l'écran d'accueil (installation.js) : nom, icônes, et le plein écran sur iPhone. ?>
+    <link rel="manifest" href="<?= $v->url('/manifest.webmanifest') ?>">
+    <link rel="apple-touch-icon" href="<?= $v->asset('img/app/app-apple-180.png') ?>">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="ESMA Photos">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title><?= $v->e($titre) ?> · ESMA Photos</title>
     <link rel="icon" href="<?= $v->asset('img/icone-esma.svg') ?>">
     <link rel="preload" href="<?= $v->url('/assets/fonts/inter-800.woff2') ?>" as="font" type="font/woff2" crossorigin>
@@ -20,6 +27,7 @@
     <script type="module" src="<?= $v->asset('js/public/retours.js') ?>"></script>
     <script type="module" src="<?= $v->asset('js/public/notifications.js') ?>"></script>
     <script type="module" src="<?= $v->asset('js/public/galerie-telephone.js') ?>"></script>
+    <script type="module" src="<?= $v->asset('js/public/installation.js') ?>"></script>
     <?php // Une page se prépare dès qu'on pointe son lien : la navigation paraît instantanée. Les événements sont même affichés d'avance. ?>
     <script type="speculationrules">
     {

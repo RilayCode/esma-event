@@ -24,6 +24,7 @@ RewriteRule ^ index.php [L,QSA]
 
 <IfModule mod_mime.c>
     AddType application/wasm .wasm
+    AddType application/manifest+json .webmanifest
 </IfModule>
 # La directive vient de mod_filter : sans lui, elle mettrait tout le site en erreur.
 <IfModule mod_deflate.c>
