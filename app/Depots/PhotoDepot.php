@@ -43,6 +43,37 @@ final class PhotoDepot
         return $requete->fetch() ?: null;
     }
 
+    /**
+     * « Dans le même style » : d'abord le même événement, puis le même établissement, puis le reste du site.
+     * Dans chaque groupe, un ordre au hasard mais stable pour une photo donnée (la page suivante continue la même liste).
+     * @param list<int> $exclues
+     */
+    public function auHasard(array $depart, array $exclues, int $debut, int $nombre): array
+    {
+        $exclues = array_map('intval', [$depart['id'], ...$exclues]);
+        $marques = implode(',', array_fill(0, count($exclues), '?'));
+        $requete = $this->pdo->prepare(
+            "SELECT p.id, p.uuid, p.evenement_id, p.largeur, p.hauteur, p.couleur_attente, p.poids, e.titre, e.slug
+             FROM photos p JOIN evenements e ON e.id = p.evenement_id
+             WHERE p.statut = 'traitee' AND e.statut = 'publie' AND p.id NOT IN ($marques)
+             ORDER BY p.evenement_id = ? DESC, e.etablissement_id = ? DESC, CRC32(CONCAT(p.uuid, ?)), p.id
+             LIMIT " . max(0, $nombre) . ' OFFSET ' . max(0, $debut)
+        );
+        $requete->execute([...$exclues, $depart['evenement_id'], $depart['etablissement_id'], $depart['uuid']]);
+        return $requete->fetchAll();
+    }
+
+    /** La photo d'où part « Explorer davantage », avec son établissement. */
+    public function pourExplorer(string $uuid): ?array
+    {
+        $requete = $this->pdo->prepare(
+            "SELECT p.id, p.uuid, p.evenement_id, e.etablissement_id FROM photos p JOIN evenements e ON e.id = p.evenement_id
+             WHERE p.uuid = ? AND p.statut = 'traitee' AND e.statut = 'publie'"
+        );
+        $requete->execute([$uuid]);
+        return $requete->fetch() ?: null;
+    }
+
     /** Les photos visibles d'un événement, dans l'ordre où elles ont été prises. */
     public function publiques(int $evenementId): array
     {

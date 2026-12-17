@@ -6,6 +6,7 @@ namespace EsmaPhotos;
 use EsmaPhotos\Controleurs\ConnexionControleur;
 use EsmaPhotos\Controleurs\DemandesControleur;
 use EsmaPhotos\Controleurs\EvenementsControleur;
+use EsmaPhotos\Controleurs\ExplorerControleur;
 use EsmaPhotos\Controleurs\GalerieControleur;
 use EsmaPhotos\Controleurs\PhotosControleur;
 use EsmaPhotos\Controleurs\ReglagesControleur;
@@ -88,12 +89,14 @@ final class Application
         $demandes = new DemandesControleur($s);
         $reglages = new ReglagesControleur($s);
         $visages = new VisagesControleur($s);
+        $explorer = new ExplorerControleur($s);
 
         $r = new Routeur();
         $r->ajouter('GET', '/', $galerie->accueil(...));
         $r->ajouter('GET', '/evenements/{slug}', $galerie->evenement(...));
         $r->ajouter('POST', '/evenements/{slug}/zip', $galerie->zip(...));
         $r->ajouter('GET', '/photos/{uuid}/original', $galerie->original(...));
+        $r->ajouter('GET', '/photos/{uuid}/semblables', $explorer->semblables(...));
         $r->ajouter('GET', '/photos/{uuid}/retrait', $galerie->formulaireRetrait(...));
         $r->ajouter('POST', '/photos/{uuid}/retrait', $galerie->demanderRetrait(...));
         $r->ajouter('GET', '/mes-photos', $galerie->mesPhotos(...));

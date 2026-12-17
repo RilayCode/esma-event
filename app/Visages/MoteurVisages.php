@@ -26,6 +26,13 @@ interface MoteurVisages
      */
     public function retirer(array $images): array;
 
+    /**
+     * « Explorer davantage » : les photos où l'on retrouve la personne d'un visage déjà analysé (seulement les sûres).
+     * @return list<array{photo_id:int, score:float}>
+     * @throws MoteurIndisponible
+     */
+    public function semblables(int $visageId): array;
+
     /** @return array{modele:string, visages:int}|null null si le service ne répond pas */
     public function etat(): ?array;
 }

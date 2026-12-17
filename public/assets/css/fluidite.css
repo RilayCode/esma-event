@@ -179,6 +179,7 @@ html:has(.chargement--va) { cursor: progress; }
     .souvenirs li::after { animation: none; }
     .vignette img, .pile__photo img, .fondu-images :is(img.album__photo, .nouveautes img, .souvenirs img) { filter: none !important; }
     .coche[aria-checked=true]::before, .message > *, .moi__onde i { animation: none !important; }
+    .tuile, .tuile--attente, .cadre-visage, .cadres--scan::after, .explorer__sujet { animation: none !important; }
     .coche::after { transition: none !important; }
     .annonce-nouveaute { animation-name: apparaitre-simple; }
     .annonce-nouveaute::after { animation: none; }

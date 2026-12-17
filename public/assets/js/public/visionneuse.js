@@ -1,13 +1,17 @@
+import { creerExplorer } from './explorer.js';
 import { issueDuGeste, poids } from './outils.js';
 import { jouer, vibrer } from './retours.js';
 
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 const COURBE = 'cubic-bezier(.2, .8, .2, 1)';
 
-/** La photo en grand : flèches, balayage, vignettes, adresse partageable et bouton Retour du téléphone. */
+/**
+ * La photo en grand, à la Pinterest : la photo en haut (flèches, balayage, cadres sur les visages), ses actions dessous,
+ * puis « Explorer davantage » au fil du défilement. Adresse partageable et bouton Retour du téléphone.
+ */
 export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee) {
     const trouver = (nom) => boite.querySelector(`[data-${nom}]`);
-    const [scene, pile, bande, suivante] = ['scene', 'pile', 'bande', 'suivante'].map(trouver);
+    const [scene, pile, suivante] = ['scene', 'pile', 'suivante'].map(trouver);
     const prechargees = new Map();
     let rang = -1;
     let carte = null;
@@ -87,10 +91,7 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
         suivante.style.backgroundImage = photos[i + 1] ? `url("${photos[i + 1].miniature}")` : '';
         for (const fleche of boite.querySelectorAll('[data-aller]')) fleche.disabled = !photos[i + Number(fleche.dataset.aller)];
 
-        bande.querySelector('[aria-current]')?.removeAttribute('aria-current');
-        const vignette = bande.children[i];
-        vignette.setAttribute('aria-current', 'true');
-        bande.scrollTo({ left: vignette.offsetLeft - bande.offsetLeft - (bande.clientWidth - vignette.offsetWidth) / 2, behavior: sens ? 'smooth' : 'instant' });
+        explorer.charger(photo);
         precharger(i + 1);
         precharger(i - 1);
     };
@@ -102,31 +103,61 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
         return true;
     };
 
-    const remplirBande = () => {
-        bande.append(...photos.map((photo, i) => {
+    /** Les visages repérés sur la photo : des cadres qu'on touche pour voir les autres photos de la personne. */
+    const dessinerVisages = (uuid, visages, choisi) => {
+        if (!carte || photos[rang]?.uuid !== uuid) return;
+        carte.querySelector('.cadres')?.remove();
+        if (!visages.length) return;
+        const cadres = document.createElement('div');
+        cadres.className = 'cadres';
+        visages.slice(0, 12).forEach((visage, n) => {
             const bouton = document.createElement('button');
             bouton.type = 'button';
-            bouton.style.setProperty('--fond', photo.fond);
-            bouton.setAttribute('aria-label', `Photo ${i + 1}`);
-            const image = new Image();
-            image.loading = 'lazy';
-            image.decoding = 'async';
-            image.alt = '';
-            image.src = photo.miniature;
-            bouton.append(image);
-            bouton.addEventListener('click', () => aller(i - rang));
-            return bouton;
-        }));
+            bouton.className = 'cadre-visage';
+            bouton.setAttribute('aria-pressed', String(visage.id === choisi));
+            bouton.setAttribute('aria-label', visage.id === choisi ? 'Les photos de cette personne sont dessous' : 'Voir les photos de cette personne');
+            Object.assign(bouton.style, { left: `${visage.x * 100}%`, top: `${visage.y * 100}%`, width: `${visage.l * 100}%`, height: `${visage.h * 100}%`, animationDelay: `${300 + n * 70}ms` });
+            bouton.addEventListener('pointerdown', (e) => e.stopPropagation());
+            bouton.addEventListener('click', () => {
+                if (visage.id !== choisi) explorer.charger(photos[rang], visage.id);
+                vibrer(8);
+                trouver('explorer').scrollIntoView({ behavior: calme.matches ? 'instant' : 'smooth', block: 'start' });
+            });
+            cadres.append(bouton);
+        });
+        // Le scan passe une fois sur la photo quand les visages arrivent, pas à chaque changement de personne.
+        if (!carte.classList.contains('pile__photo--scannee')) {
+            carte.classList.add('pile__photo--scannee');
+            cadres.classList.add('cadres--scan');
+        }
+        carte.append(cadres);
     };
+
+    /** Une tuile d'« Explorer davantage » : si la photo est dans cette liste, on reste dans la visionneuse. */
+    const ouvrirTuile = (tuile) => {
+        const j = photos.findIndex((photo) => photo.uuid === tuile.uuid);
+        if (j < 0) return false;
+        boite.scrollTo({ top: 0, behavior: calme.matches ? 'instant' : 'smooth' });
+        if (j !== rang) {
+            afficher(j);
+            if (!calme.matches) carte.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: COURBE });
+            history.replaceState(history.state, '', `#photo-${photos[rang].uuid}`);
+        }
+        return true;
+    };
+
+    const explorer = creerExplorer(trouver('explorer'), boite, adressePhotos, { quandVisages: dessinerVisages, ouvrir: ouvrirTuile });
 
     const montrer = (i, vignette) => {
         const depart = vignette?.getBoundingClientRect();
-        if (!bande.children.length) remplirBande();
         fermeture?.cancel();
         fermeture = null;
         enRetour = false;
         boite.classList.remove('visionneuse--part');
-        if (!boite.open) boite.showModal();
+        if (!boite.open) {
+            boite.showModal();
+            boite.scrollTop = 0;
+        }
         afficher(i);
         if (depart && !calme.matches) carte.animate([{ transform: jusqua(depart) }, { transform: 'none' }], { duration: 340, easing: COURBE });
     };
@@ -143,8 +174,10 @@ export function creerVisionneuse(boite, photos, adressePhotos, quandTelechargee)
             boite.classList.remove('visionneuse--part');
             carte?.remove();
             carte = null;
+            explorer.arreter();
         };
-        if (calme.matches || !vignette || !carte) return finir();
+        // Descendu dans « Explorer davantage », la photo n'est plus à l'écran : on ferme simplement.
+        if (calme.matches || !vignette || !carte || boite.scrollTop > 80) return finir();
         boite.classList.add('visionneuse--part');
         fermeture = carte.animate(
             [{ transform: carte.style.transform || 'none' }, { transform: jusqua(vignette.getBoundingClientRect()) }],

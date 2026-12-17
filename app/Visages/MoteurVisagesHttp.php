@@ -33,6 +33,16 @@ final class MoteurVisagesHttp implements MoteurVisages
         return ['visages' => array_map('intval', (array) ($reponse['visages'] ?? [])), 'empreintes' => $empreintes];
     }
 
+    public function semblables(int $visageId): array
+    {
+        // Sous une photo, on n'attend pas : si le service traîne, on montre d'autres photos à la place.
+        [$statut, $reponse] = $this->requete('POST', '/semblables', json_encode(['visage_id' => $visageId], JSON_THROW_ON_ERROR), 3);
+        if ($statut !== 200) {
+            throw new MoteurIndisponible("Le service de recherche a répondu $statut.");
+        }
+        return $this->photos($reponse['sures'] ?? []);
+    }
+
     public function etat(): ?array
     {
         try {
@@ -56,14 +66,14 @@ final class MoteurVisagesHttp implements MoteurVisages
     }
 
     /** @return array{0:int, 1:array} */
-    private function requete(string $methode, string $chemin, ?string $corps): array
+    private function requete(string $methode, string $chemin, ?string $corps, ?int $delai = null): array
     {
         $curl = curl_init(rtrim($this->adresse, '/') . $chemin);
         curl_setopt_array($curl, [
             CURLOPT_CUSTOMREQUEST => $methode,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 2,
-            CURLOPT_TIMEOUT => $this->delai,
+            CURLOPT_TIMEOUT => $delai ?? $this->delai,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
             CURLOPT_PROXY => '',
             CURLOPT_NOPROXY => '*',

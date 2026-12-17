@@ -242,6 +242,21 @@ def test_le_service_retrouve_les_photos_d_une_personne(base_visages):
     assert moteur.etat() == {"modele": "fusion", "visages": 3}
 
 
+def test_semblables_retrouve_la_personne_d_un_visage_deja_analyse(base_visages):
+    cnx, reglages = base_visages
+    photos = peupler(cnx, reglages)
+    autre = photo_traitee(cnx, reglages, 4, qui=2)  # la personne 2 sur une deuxième photo
+    while analyse_visages.analyser_une(cnx, reglages, FauxAnalyseur()):
+        pass
+    moteur = Moteur(reglages, analyseur=FauxAnalyseur(), cnx=cnx)
+    visage = executer(cnx, "SELECT id FROM visages WHERE photo_id = %s", photos[2])[0]["id"]
+    trouvees = [p["photo_id"] for p in moteur.semblables({"visage_id": visage})["sures"]]
+    assert sorted(trouvees) == sorted([photos[2], autre])
+    assert moteur.semblables({"visage_id": 999999}) == {"sures": []}
+    with pytest.raises(V.ImageIllisible):
+        moteur.semblables({"visage_id": "1"})
+
+
 def test_ne_plus_apparaitre_donne_les_visages_et_une_empreinte_par_reseau(base_visages):
     cnx, reglages = base_visages
     photos = peupler(cnx, reglages)

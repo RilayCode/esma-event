@@ -110,6 +110,24 @@ final class VisageDepot
         }
     }
 
+    /**
+     * Les visages repérés sur une photo (place en fraction de l'image), le plus grand d'abord.
+     * @return list<array{id:int, x:float, y:float, l:float, h:float}>
+     */
+    public function surLaPhoto(int $photoId): array
+    {
+        try {
+            $requete = $this->pdo->prepare('SELECT id, x, y, l, h FROM visages WHERE photo_id = ? ORDER BY l * h DESC, id');
+            $requete->execute([$photoId]);
+        } catch (\PDOException) {
+            return []; // migration pas encore passée
+        }
+        return array_map(static fn (array $v): array => [
+            'id' => (int) $v['id'], 'x' => round((float) $v['x'], 4), 'y' => round((float) $v['y'], 4),
+            'l' => round((float) $v['l'], 4), 'h' => round((float) $v['h'], 4),
+        ], $requete->fetchAll());
+    }
+
     /** Pour la carte des Réglages. « installee » est faux tant que la migration n'a pas été passée. */
     public function etat(): array
     {

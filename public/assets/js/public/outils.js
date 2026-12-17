@@ -28,3 +28,21 @@ export function disposerColonnes(ratios, largeur, nombre, ecart) {
     });
     return { places, hauteur: ratios.length ? Math.max(...bas) - ecart : 0 };
 }
+
+/** Combien de colonnes pour « Explorer davantage » : 2 sur un téléphone, jusqu'à 6 sur un grand écran. */
+export function colonnesExplorer(largeur) {
+    return Math.min(6, Math.max(2, Math.round(largeur / 250)));
+}
+
+/**
+ * Le fond qui centre un visage dans une pastille ronde de « taille » pixels.
+ * visage : place en fraction de l'image (x, y, l, h) ; ratio : largeur / hauteur de la photo.
+ */
+export function cadrageVisage(visage, ratio, taille) {
+    const echelle = taille / (Math.max(visage.l * ratio, visage.h) * 1.35);
+    const largeur = ratio * echelle;
+    const centreX = (visage.x + visage.l / 2) * largeur;
+    const centreY = (visage.y + visage.h / 2) * echelle;
+    const arrondi = (n) => Math.round(n * 10) / 10;
+    return { taille: `${arrondi(largeur)}px ${arrondi(echelle)}px`, position: `${arrondi(taille / 2 - centreX)}px ${arrondi(taille / 2 - centreY)}px` };
+}

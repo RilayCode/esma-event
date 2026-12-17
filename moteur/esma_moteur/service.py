@@ -5,6 +5,7 @@ elles sont décodées en mémoire, comparées, puis oubliées à la fin de la re
 
   POST /rechercher  {"images": [base64…]}   → {"sures": [...], "possibles": [...], "bloque": false}
   POST /retirer     {"images": [base64…]}   → {"visages": [ids], "empreintes": {"fusion": base64, "auraface": ..., "sface": ...}}
+  POST /semblables  {"visage_id": n}        → {"sures": [{photo_id, score}]} : les autres photos de la personne de ce visage
   GET  /etat                                  → {"modele": ..., "visages": n, ...}
 Erreur de selfie : 422 {"erreur": "aucun_visage" | "plusieurs_visages" | "images_differentes" | "image_illisible"}
 """
@@ -16,6 +17,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+import numpy as np
 import pymysql
 
 from . import base, visages_base
@@ -96,6 +98,23 @@ class Moteur:
                 "empreintes": {nom: base64.b64encode(empreinte_en_octets(e)).decode() for nom, e in empreintes.items()},
             }
 
+    def semblables(self, donnees: dict) -> dict:
+        """Les photos où l'on retrouve la personne d'un visage déjà analysé (« Explorer davantage » sous une photo).
+        Aucune image ne passe : l'empreinte est déjà en mémoire. Seules les photos « sûres » comptent."""
+        visage = donnees.get("visage_id")
+        if not isinstance(visage, int) or isinstance(visage, bool):
+            raise ImageIllisible("visage_id attendu.")
+        with self._verrou:
+            index = self._index("visages")
+            lignes = np.flatnonzero(index.ids == visage)
+            if not lignes.size:
+                return {"sures": []}
+            reference = index.matrice[lignes[0]]
+            seuils = SEUILS[self.modele]
+            if self._index("visages_bloques").contient(reference, seuils.blocage):
+                return {"sures": []}
+            return {"sures": chercher(index, reference, seuils)["sures"]}
+
     def etat(self) -> dict:
         with self._verrou:
             return {"modele": self.modele, "visages": len(self._index("visages"))}
@@ -118,7 +137,7 @@ def gestionnaire(moteur: Moteur) -> type[BaseHTTPRequestHandler]:
                 self._repondre(404, {"erreur": "introuvable"})
 
         def do_POST(self) -> None:
-            actions = {"/rechercher": moteur.rechercher, "/retirer": moteur.retirer}
+            actions = {"/rechercher": moteur.rechercher, "/retirer": moteur.retirer, "/semblables": moteur.semblables}
             if self.path not in actions:
                 return self._repondre(404, {"erreur": "introuvable"})
             taille = int(self.headers.get("Content-Length") or 0)

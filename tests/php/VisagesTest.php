@@ -22,6 +22,8 @@ final class FauxMoteur implements MoteurVisages
     public array $retrait = ['visages' => [], 'empreintes' => []];
     public ?\Throwable $erreur = null;
     public array $recues = [];
+    public array $semblables = [];
+    public ?int $visageDemande = null;
 
     public function rechercher(array $images): array
     {
@@ -39,6 +41,15 @@ final class FauxMoteur implements MoteurVisages
             throw $this->erreur;
         }
         return $this->retrait;
+    }
+
+    public function semblables(int $visageId): array
+    {
+        $this->visageDemande = $visageId;
+        if ($this->erreur) {
+            throw $this->erreur;
+        }
+        return $this->semblables;
     }
 
     public function etat(): ?array
@@ -349,5 +360,96 @@ final class VisagesTest extends CasAvecBase
         self::assertFalse($this->visages->active());
         self::assertSame(['installee' => false, 'active' => false], $this->visages->etat());
         self::assertSame(200, $this->obtenir('/me-retrouver')->statut);
+    }
+
+    private function uuid(int $photo): string
+    {
+        $requete = $this->pdo->prepare('SELECT uuid FROM photos WHERE id = ?');
+        $requete->execute([$photo]);
+        return (string) $requete->fetchColumn();
+    }
+
+    private function explorer(int $photo, array $get = []): array
+    {
+        $reponse = $this->obtenir('/photos/' . $this->uuid($photo) . '/semblables', $get);
+        self::assertSame(200, $reponse->statut);
+        return self::json($reponse);
+    }
+
+    public function testExplorerMontreDAbordLaPersonnePuisLeMemeEvenementPuisLeReste(): void
+    {
+        $soiree = $this->evenement('Soirée');
+        $gala = $this->evenement('Gala');
+        $brouillon = $this->evenement('Brouillon', statut: 'brouillon');
+        $depart = $this->photo($soiree);
+        $petit = $this->visage($depart);
+        $this->pdo->prepare('UPDATE visages SET l = .05, h = .05 WHERE id = ?')->execute([$petit]);
+        $grand = $this->visage($depart);
+        $memeSoiree = $this->photo($soiree);
+        $deLaPersonne = $this->photo($gala);
+        $ailleurs = $this->photo($gala);
+        $cachee = $this->photo($brouillon);
+        $enCours = $this->photo($soiree, 'en_attente');
+        $this->visages->activer(true);
+        $this->moteur->semblables = [
+            ['photo_id' => $deLaPersonne, 'score' => .8],
+            ['photo_id' => $depart, 'score' => 1.0],
+            ['photo_id' => $cachee, 'score' => .7],
+        ];
+
+        $page = $this->explorer($depart);
+        self::assertSame($grand, $this->moteur->visageDemande, 'le plus grand visage est choisi');
+        self::assertSame($grand, $page['visage']);
+        self::assertSame([$grand, $petit], array_column($page['visages'], 'id'));
+        self::assertSame(1, $page['personne']);
+        $uuids = array_column($page['photos'], 'uuid');
+        self::assertSame([$this->uuid($deLaPersonne), $this->uuid($memeSoiree), $this->uuid($ailleurs)], $uuids);
+        self::assertSame([true, false, false], array_column($page['photos'], 'personne'));
+        self::assertStringContainsString('#photo-' . $this->uuid($ailleurs), $page['photos'][2]['lien']);
+        self::assertFalse($page['suite']);
+        self::assertNotContains($this->uuid($cachee), $uuids);
+        self::assertNotContains($this->uuid($enCours), $uuids);
+
+        $this->explorer($depart, ['visage' => (string) $petit]);
+        self::assertSame($petit, $this->moteur->visageDemande, 'toucher un autre visage change de personne');
+    }
+
+    public function testExplorerSansRechercheParVisageOuSansServiceMontreQuandMemeDesPhotos(): void
+    {
+        $soiree = $this->evenement('Soirée');
+        $depart = $this->photo($soiree);
+        $this->visage($depart);
+        $autre = $this->photo($soiree);
+
+        $fermee = $this->explorer($depart);
+        self::assertSame([], $fermee['visages']);
+        self::assertNull($this->moteur->visageDemande);
+        self::assertSame([$this->uuid($autre)], array_column($fermee['photos'], 'uuid'));
+
+        $this->visages->activer(true);
+        $this->moteur->erreur = new MoteurIndisponible('éteint');
+        $enPanne = $this->explorer($depart);
+        self::assertSame(0, $enPanne['personne']);
+        self::assertSame([$this->uuid($autre)], array_column($enPanne['photos'], 'uuid'));
+
+        self::assertSame(404, $this->obtenir('/photos/00000000-0000-4000-8000-000000000000/semblables')->statut);
+    }
+
+    public function testExplorerSeLitPageApresPageSansDoublon(): void
+    {
+        $soiree = $this->evenement('Soirée');
+        $depart = $this->photo($soiree);
+        for ($i = 0; $i < 30; $i++) {
+            $this->photo($soiree);
+        }
+        $premiere = $this->explorer($depart);
+        $seconde = $this->explorer($depart, ['page' => '1']);
+        self::assertCount(24, $premiere['photos']);
+        self::assertTrue($premiere['suite']);
+        self::assertCount(6, $seconde['photos']);
+        self::assertFalse($seconde['suite']);
+        $toutes = [...array_column($premiere['photos'], 'uuid'), ...array_column($seconde['photos'], 'uuid')];
+        self::assertCount(30, array_unique($toutes));
+        self::assertSame($premiere, $this->explorer($depart), 'même ordre à chaque visite');
     }
 }

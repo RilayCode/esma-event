@@ -181,47 +181,80 @@ a:is(:hover, :active, :focus-visible) .album__photo--3 { transform: translate(5%
 
 .annonce { position: fixed; left: 50%; bottom: 108px; z-index: 30; translate: -50%; width: max-content; max-width: calc(100vw - 32px); padding: 14px 22px; border-radius: 26px; background: var(--nuit); color: #fff; font-weight: 600; box-shadow: 0 12px 28px #0d14334d; animation: monter .3s var(--souple); }
 
-/* Visionneuse */
-.visionneuse { --h: calc(100dvh - 312px); --l: min(calc(100vw - 380px), 1180px); width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; overflow: hidden; color: inherit; }
-.visionneuse[open] { display: flex; flex-direction: column; animation: apparaitre .25s; }
+/* Visionneuse, à la Pinterest : la photo en haut, ses actions, puis « Explorer davantage » qu'on fait défiler. */
+.visionneuse { --h: max(320px, calc(100dvh - 330px)); --l: min(calc(100vw - 300px), 1180px); width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; color: inherit; }
+.visionneuse[open] { display: block; animation: apparaitre .25s; }
 body:has(.visionneuse[open]) { overflow: hidden; }
 @keyframes apparaitre { from { opacity: 0; } }
 /* Fermeture : le fond s'efface pendant que la photo retourne dans sa vignette. */
 .visionneuse.visionneuse--part { pointer-events: none; animation: disparaitre .28s ease-in forwards; }
 @keyframes disparaitre { to { opacity: 0; } }
-.visionneuse__haut { position: relative; display: flex; align-items: center; gap: 14px; padding: 30px var(--marge) 0; }
+.visionneuse__haut { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 18px var(--marge) 14px; background: linear-gradient(var(--creme) 78%, #f6f1ea00); }
 .pilule { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 300px; margin-right: auto; padding: 14px 22px; border-radius: 40px; background: #fff; box-shadow: 0 8px 20px #0d14331f; font-size: 15px; font-weight: 700; }
 .pilule span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.visionneuse__rang { position: absolute; left: 50%; translate: -50%; font-size: 22px; font-variant-numeric: tabular-nums; }
+.visionneuse__rang { position: absolute; left: 50%; translate: -50%; font-size: 20px; font-variant-numeric: tabular-nums; }
 .visionneuse__rang strong { font-weight: 800; white-space: nowrap; }
 .visionneuse__rang small { display: none; }
-.lien-retrait { margin-right: 10px; font-size: 14px; color: var(--rouge); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.lien-retrait b { font-weight: 600; }
-.lien-retrait span { display: none; }
-.visionneuse__telecharger { min-height: 52px; box-shadow: 0 10px 24px #0d143340; }
-.visionneuse__telecharger small { font-size: 14px; font-weight: 400; opacity: .7; }
-.visionneuse__scene { flex: 1; display: flex; align-items: center; justify-content: center; gap: 50px; min-height: 0; touch-action: pinch-zoom; }
+.visionneuse__scene { display: flex; align-items: center; justify-content: center; gap: 44px; touch-action: pan-y pinch-zoom; }
 .rond--fleche { z-index: 2; width: 60px; height: 60px; }
 .rond--fleche .icone { width: 22px; height: 22px; rotate: 90deg; }
 .rond--droite .icone { rotate: -90deg; }
 .pile { --r: 1; position: relative; flex: none; width: min(var(--l), calc(var(--h) * var(--r))); aspect-ratio: var(--r); }
-.pile__carte { position: absolute; inset: 2.5%; border-radius: 36px; background: var(--orange-clair) center / cover; transition: opacity .3s; }
+.pile__carte { position: absolute; inset: 2.5%; border-radius: 32px; background: var(--orange-clair) center / cover; transition: opacity .3s; }
 .pile__carte--suivante { rotate: 4deg; opacity: .9; }
 .pile__carte--ciel { background: var(--ciel); rotate: -3deg; }
-.pile__photo { position: absolute; inset: 0; border-radius: 36px; background: var(--fond) center / cover; box-shadow: 0 24px 48px #0d143338; overflow: hidden; will-change: transform; }
+.pile__photo { position: absolute; inset: 0; border-radius: 32px; background: var(--fond) center / cover; box-shadow: 0 24px 48px #0d143338; overflow: hidden; will-change: transform; }
 .pile__photo img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; user-select: none; -webkit-user-drag: none; }
 .pile__photo img.prete { opacity: 1; }
 /* La version nette tarde : un petit cercle, seulement après une demi-seconde. */
 .pile__photo--attend::after { content: ""; position: absolute; right: 18px; bottom: 18px; width: 26px; height: 26px; border: 3px solid #ffffff73; border-top-color: #fff; border-radius: 50%; filter: drop-shadow(0 1px 3px #0d143380); animation: tourner .8s linear infinite, apparaitre .3s .5s backwards; }
 .pile__reessayer { display: none; position: absolute; left: 50%; bottom: 18px; translate: -50%; min-height: 44px; padding: 0 18px; border-radius: 99px; background: #fff; box-shadow: 0 6px 16px #0d143333; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .pile__photo--ratee .pile__reessayer { display: block; }
-.bande { display: flex; gap: 10px; align-self: center; max-width: min(828px, calc(100vw - 48px)); margin-top: 24px; padding: 12px; border-radius: 26px; background: #fff; box-shadow: 0 8px 20px #0d14331f; overflow-x: auto; scrollbar-width: none; }
-.bande::-webkit-scrollbar { display: none; }
-.bande button { position: relative; flex: none; width: 64px; height: 64px; border-radius: 16px; overflow: hidden; background: var(--fond); opacity: .7; transition: opacity .2s; }
-.bande button:hover, .bande button[aria-current] { opacity: 1; }
-.bande button[aria-current]::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--orange); border-radius: inherit; }
-.bande img { width: 100%; height: 100%; object-fit: cover; }
-.visionneuse__aide { padding: 12px 0 22px; text-align: center; font-size: 13px; color: var(--texte-2); }
+/* Les visages repérés : quatre coins, comme le scan du selfie. Celui qu'on explore est orange. */
+.cadres { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.cadre-visage {
+    --c: #fff; --e: 3px; --t: max(9px, 24%);
+    position: absolute; pointer-events: auto; border-radius: 6px;
+    background: linear-gradient(var(--c) 0 0) top left / var(--t) var(--e), linear-gradient(var(--c) 0 0) top left / var(--e) var(--t),
+        linear-gradient(var(--c) 0 0) top right / var(--t) var(--e), linear-gradient(var(--c) 0 0) top right / var(--e) var(--t),
+        linear-gradient(var(--c) 0 0) bottom left / var(--t) var(--e), linear-gradient(var(--c) 0 0) bottom left / var(--e) var(--t),
+        linear-gradient(var(--c) 0 0) bottom right / var(--t) var(--e), linear-gradient(var(--c) 0 0) bottom right / var(--e) var(--t);
+    background-repeat: no-repeat; filter: drop-shadow(0 1px 2px #0d143399); opacity: .8;
+    animation: cadre-arrive .45s var(--souple) backwards; transition: opacity .2s, transform .2s var(--souple);
+}
+/* Un petit visage reste facile à toucher. */
+.cadre-visage::before { content: ""; position: absolute; inset: -10px; }
+.cadre-visage:hover, .cadre-visage:focus-visible { opacity: 1; transform: scale(1.06); }
+.cadre-visage[aria-pressed=true] { --c: var(--orange); --e: 4px; opacity: 1; background-color: #ef562d1f; }
+@keyframes cadre-arrive { from { opacity: 0; transform: scale(1.35); } }
+.cadres--scan::after { content: ""; position: absolute; left: 0; right: 0; top: -30%; height: 30%; border-bottom: 2px solid #ffc4a8; background: linear-gradient(#ef562d00, #ef562d30); animation: balayer 1.1s ease-in-out forwards; }
+@keyframes balayer { 85% { opacity: 1; } to { top: 100%; opacity: 0; } }
+.visionneuse__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 14px; max-width: 760px; margin: 24px auto 0; padding-inline: var(--marge); }
+.visionneuse__telecharger { min-height: 56px; padding-inline: 34px; font-size: 16px; box-shadow: 0 10px 24px #0d143340; }
+.visionneuse__telecharger small { font-size: 14px; font-weight: 400; opacity: .7; }
+.lien-retrait { flex-basis: 100%; font-size: 13px; text-align: center; color: var(--rouge); }
+.lien-retrait span { color: var(--texte-2); }
+.lien-retrait b { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.visionneuse__aide { padding-top: 10px; text-align: center; font-size: 13px; color: var(--texte-2); }
+
+/* « Explorer davantage » : une mosaïque en colonnes (js/public/explorer.js), d'abord la même personne. */
+.explorer { max-width: 1440px; margin: 40px auto 0; padding: 0 var(--marge) calc(60px + env(safe-area-inset-bottom)); }
+.explorer h2 { font-size: clamp(24px, 3vw, 34px); }
+.explorer__sujet { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; margin-top: 14px; padding: 8px 20px 8px 8px; border-radius: 40px; background: #fff; box-shadow: 0 6px 18px #0d143314; font-size: 14px; font-weight: 600; animation: monter .35s var(--souple); }
+.explorer__sujet small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--texte-2); }
+.explorer__visage { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--creme-fonce) no-repeat; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--orange); }
+.explorer__mosaique { position: relative; margin-top: 20px; }
+.tuile { position: absolute; display: block; border-radius: 20px; overflow: hidden; background: var(--fond, var(--creme-fonce)); animation: monter .45s var(--souple) backwards; transition: transform .2s var(--souple); }
+.tuile img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s ease-out; }
+.tuile img.prete { opacity: 1; }
+.tuile::after { content: ""; position: absolute; inset: 0; background: #0d1433; opacity: 0; transition: opacity .2s; }
+.tuile:hover::after { opacity: .14; }
+.tuile:active { transform: scale(.97); }
+.tuile--attente { background: linear-gradient(100deg, transparent 30%, #ffffff8c 50%, transparent 70%) var(--creme-fonce); background-size: 250% 100%; animation: fluidite-reflet 1.3s linear infinite; }
+/* La même personne : une pastille orange avec une silhouette. */
+.tuile__marque { position: absolute; left: 10px; bottom: 10px; z-index: 1; width: 28px; height: 28px; border-radius: 50%; background: var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3E%3Ccircle cx='8' cy='5.2' r='3'/%3E%3Cpath d='M2.5 14c.4-3 2.7-4.8 5.5-4.8s5.1 1.8 5.5 4.8z'/%3E%3C/svg%3E") center / 15px no-repeat; box-shadow: 0 3px 8px #0d143340; }
+.explorer__fin { padding: 30px 0 0; text-align: center; font-size: 14px; color: var(--texte-2); }
+.explorer__reessayer { font-weight: 700; color: var(--orange); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Nouveautés et Mes photos */
 .liste-page { max-width: 760px; margin-inline: auto; padding: 20px 0 80px; }
@@ -318,7 +351,6 @@ body:has(.visionneuse[open]) { overflow: hidden; }
     .vie-privee { grid-template-columns: minmax(0, 1fr); gap: 32px; }
     .visionneuse { --l: calc(100vw - 220px); }
     .visionneuse__scene { gap: 20px; }
-    .lien-retrait { margin-right: 0; }
     .visionneuse__rang { position: static; translate: 0; }
 }
 
@@ -404,23 +436,24 @@ body:has(.visionneuse[open]) { overflow: hidden; }
     .coche { width: 44px; height: 44px; right: -2px; top: -2px; }
     .coche::before { width: 24px; height: 24px; background-size: 13px; }
 
-    .visionneuse { --h: calc(100dvh - 390px); --l: calc(100vw - 48px); }
-    .visionneuse__haut { position: static; justify-content: space-between; padding: 20px 24px 0; }
-    .visionneuse .pilule { width: 48px; height: 48px; justify-content: center; margin: 0; padding: 0; border-radius: 50%; }
-    .visionneuse .pilule span:last-child, .rond--fleche, .visionneuse__aide { display: none; }
+    .visionneuse { --h: max(280px, calc(100dvh - 236px)); --l: calc(100vw - 24px); }
+    .visionneuse__haut { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 12px 16px 10px; }
+    .visionneuse .pilule { width: 44px; height: 44px; justify-content: center; margin: 0; padding: 0; border-radius: 50%; }
+    .visionneuse .pilule span:last-child, .rond--fleche, .visionneuse__aide, .visionneuse__croix { display: none; }
     .visionneuse__rang { display: grid; justify-items: center; min-width: 0; font-size: 16px; text-align: center; }
     .visionneuse__rang strong { font-weight: 700; }
-    .visionneuse__rang small { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--texte-2); }
-    .visionneuse__croix { display: none; }
-    .visionneuse__partager { width: 48px; height: 48px; }
-    .visionneuse__telecharger { position: absolute; left: 24px; right: 24px; bottom: calc(88px + env(safe-area-inset-bottom)); height: 60px; font-size: 16px; }
-    .lien-retrait { position: absolute; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); display: grid; gap: 3px; justify-items: center; font-size: 13px; text-decoration: none; }
-    .lien-retrait { padding-inline: 24px; white-space: normal; text-align: center; }
-    .lien-retrait span { display: block; color: var(--texte-2); }
-    .lien-retrait b { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    .pile__carte, .pile__photo { border-radius: 28px; }
-    .bande { gap: 10px; max-width: 100vw; margin: 14px 0 calc(168px + env(safe-area-inset-bottom)); padding: 4px 24px; border-radius: 0; background: none; box-shadow: none; }
-    .bande button { width: 46px; height: 46px; border-radius: 14px; }
+    .visionneuse__rang small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--texte-2); }
+    .visionneuse__actions { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; margin-top: 18px; padding-inline: 16px; }
+    .visionneuse__partager { width: 56px; height: 56px; }
+    .visionneuse__telecharger { min-height: 56px; padding-inline: 16px; }
+    .lien-retrait { grid-column: 1 / -1; display: grid; gap: 2px; justify-items: center; padding-inline: 8px; }
+    .pile__carte, .pile__photo { border-radius: 24px; }
+    .explorer { margin-top: 30px; padding-inline: 12px; }
+    .explorer h2 { padding-inline: 4px; font-size: 22px; }
+    .explorer__sujet { padding-right: 16px; font-size: 13px; }
+    .explorer__mosaique { margin-top: 14px; }
+    .tuile { border-radius: 14px; }
+    .tuile__marque { left: 7px; bottom: 7px; width: 24px; height: 24px; background-size: 13px; }
 
     .liste-page { padding: 10px 0 24px; }
     .souvenirs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
