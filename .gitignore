@@ -10,3 +10,4 @@ __pycache__/
 .phpunit.cache/
 .superpowers/
 moteur/modeles/
+/dist/
