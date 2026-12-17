@@ -48,7 +48,7 @@ h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spac
 .barres { position: relative; display: flex; align-items: flex-end; gap: 5px; height: 62px; margin-top: 16px; }
 .barres i { flex: 1; border-radius: 4px; background: #fff; }
 .barres .fait { background: var(--nuit); }
-.barres__bulle { position: absolute; top: -18px; translate: -50%; padding: 4px 10px; border-radius: 999px; background: var(--orange); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.barres__bulle { position: absolute; top: -18px; left: var(--x, 50%); translate: calc(-1 * var(--x, 50%)) 0; padding: 4px 10px; border-radius: 999px; background: var(--orange); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .carte-encours__legende { display: flex; gap: 16px; font-size: 12px; color: var(--texte-2); }
 .carte-encours__legende span { display: flex; align-items: center; gap: 6px; }
 .carte-encours__legende span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
@@ -214,8 +214,11 @@ h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spac
 .demande__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
 
 /* Réglages */
-.reglages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; margin: 24px 0; align-items: start; }
-.reglages > .carte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+/* Deux colonnes : la recherche par visage à gauche, les comptes, établissements et mot de passe empilés à droite. */
+.reglages { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; margin: 24px 0; align-items: start; }
+.reglages__pile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-width: 0; }
+@media (max-width: 1100px) { .reglages { grid-template-columns: minmax(0, 1fr); } }
+:is(.reglages, .reglages__pile) > .carte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .entete + .alerte { margin-top: 20px; }
 .comptes { display: grid; gap: 8px; margin-inline: -12px; }
 .comptes li { display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 18px; }
@@ -259,6 +262,12 @@ h2 small { font-size: 13px; font-weight: 400; color: var(--texte-2); letter-spac
 .fenetre__actions .bouton { max-width: 100%; }
 /* La confirmation : un signe en tête, nuit pour une action ordinaire, rouge pour ce qui efface. */
 .fenetre--confirmation { width: min(440px, calc(100vw - 32px)); }
+/* Le formulaire d'événement : plus large, et sur téléphone des champs en 16 px pour qu'iOS ne zoome pas. */
+.fenetre--large { width: min(620px, calc(100vw - 32px)); }
+.fenetre .formulaire { gap: 14px; }
+.fenetre .formulaire > h2 { margin-bottom: -6px; }
+.fenetre__aide[data-erreur-generale]:empty { min-height: 0; }
+@media (max-width: 480px) { .fenetre :is(input, select, textarea) { font-size: 16px; } }
 .fenetre--confirmation form { gap: 12px; }
 .fenetre__signe { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 4px; border-radius: 16px; background: var(--creme); }
 .fenetre__signe::before { content: "?"; font-size: 22px; font-weight: 900; }

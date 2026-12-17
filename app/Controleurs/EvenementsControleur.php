@@ -43,7 +43,7 @@ final class EvenementsControleur
     {
         [$saisie, $erreurs] = $this->lire($requete);
         if ($erreurs !== []) {
-            return $this->formulaire(null, $saisie, $erreurs);
+            return $this->depuisFenetre($requete) ? Reponse::json(['erreurs' => $erreurs], 422) : $this->formulaire(null, $saisie, $erreurs);
         }
         $id = $this->s->evenements->creer(
             (int) $saisie['etablissement_id'],
@@ -52,19 +52,13 @@ final class EvenementsControleur
             $saisie['description'] ?: null,
             $saisie['heure'] ?: null,
         );
-        return Reponse::redirection($this->s->vue->url("/admin/evenements/$id/envoi"));
+        return $this->vers($requete, "/admin/evenements/$id/envoi");
     }
 
     public function modifier(Requete $requete, array $params): Reponse
     {
         $ev = $this->s->evenement($params['id']);
-        return $this->formulaire($ev, [
-            'etablissement_id' => (string) $ev['etablissement_id'],
-            'titre' => $ev['titre'],
-            'date' => $ev['date_evenement'],
-            'heure' => substr((string) $ev['heure'], 0, 5),
-            'description' => (string) $ev['description'],
-        ]);
+        return $this->formulaire($ev, $this->saisieDe($ev));
     }
 
     public function enregistrer(Requete $requete, array $params): Reponse
@@ -72,7 +66,7 @@ final class EvenementsControleur
         $ev = $this->s->evenement($params['id']);
         [$saisie, $erreurs] = $this->lire($requete);
         if ($erreurs !== []) {
-            return $this->formulaire($ev, $saisie, $erreurs);
+            return $this->depuisFenetre($requete) ? Reponse::json(['erreurs' => $erreurs], 422) : $this->formulaire($ev, $saisie, $erreurs);
         }
         $this->s->evenements->modifier($ev['id'], [
             'etablissement_id' => (int) $saisie['etablissement_id'],
@@ -81,7 +75,32 @@ final class EvenementsControleur
             'heure' => $saisie['heure'] ?: null,
             'description' => $saisie['description'] ?: null,
         ]);
-        return Reponse::redirection($this->s->vue->url("/admin/evenements/{$ev['id']}"));
+        $_SESSION['message'] = ['texte' => 'Infos enregistrées.', 'ok' => true];
+        return $this->vers($requete, "/admin/evenements/{$ev['id']}");
+    }
+
+    /** La fenêtre envoie « fenetre=1 » : elle attend du JSON, pas une page. */
+    private function depuisFenetre(Requete $requete): bool
+    {
+        return $requete->texte('fenetre') === '1';
+    }
+
+    private function vers(Requete $requete, string $chemin): Reponse
+    {
+        $url = $this->s->vue->url($chemin);
+        return $this->depuisFenetre($requete) ? Reponse::json(['vers' => $url]) : Reponse::redirection($url);
+    }
+
+    /** @return array<string,string> les champs du formulaire, remplis avec l'événement */
+    private function saisieDe(array $ev): array
+    {
+        return [
+            'etablissement_id' => (string) $ev['etablissement_id'],
+            'titre' => $ev['titre'],
+            'date' => $ev['date_evenement'],
+            'heure' => substr((string) $ev['heure'], 0, 5),
+            'description' => (string) $ev['description'],
+        ];
     }
 
     public function envoi(Requete $requete, array $params): Reponse
@@ -102,6 +121,8 @@ final class EvenementsControleur
             'ev' => $ev,
             'message' => $this->message(),
             'etat' => (new PhotosControleur($this->s))->decrire($ev),
+            'saisie' => $this->saisieDe($ev),
+            'etablissements' => $this->s->etablissements->lister(),
         ]);
     }
 

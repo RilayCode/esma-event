@@ -21,7 +21,7 @@ $lienEnCours = count($enCours) === 1 ? "/admin/evenements/{$enCours[0]['id']}" :
             <a class="carte-encours" href="<?= $v->url($lienEnCours) ?>" data-rafraichir>
                 <p class="carte-encours__chiffre"><?= $v->nombre($enCoursFaites) ?><small> / <?= $v->nombre($enCoursTotal) ?> photos traitées</small></p>
                 <div class="barres" aria-hidden="true">
-                    <span class="barres__bulle" style="left:<?= min(88, max(12, $pourcent)) ?>%"><?= $v->nombre($chiffres['en_attente']) ?> en attente · <?= $pourcent ?> %</span>
+                    <span class="barres__bulle" style="--x:<?= $pourcent ?>%"><?= $v->nombre($chiffres['en_attente']) ?> en attente · <?= $pourcent ?> %</span>
                     <?php foreach ($hauteurs as $i => $h): ?><i style="height:<?= $h ?>%"<?= $i < round(count($hauteurs) * $pourcent / 100) ? ' class="fait"' : '' ?>></i><?php endforeach ?>
                 </div>
                 <p class="carte-encours__legende"><span class="fait">Traitées</span><span>En attente</span><em><?= $v->e(count($enCours) === 1 ? $enCours[0]['titre'] : count($enCours) . ' événements') ?></em></p>
@@ -52,7 +52,7 @@ $lienEnCours = count($enCours) === 1 ? "/admin/evenements/{$enCours[0]['id']}" :
         </select>
     </div>
     <div class="dossiers">
-        <a class="carte-dossier carte-dossier--nouveau" href="<?= $v->url('/admin/evenements/nouveau') ?>">
+        <a class="carte-dossier carte-dossier--nouveau" href="<?= $v->url('/admin/evenements/nouveau') ?>" data-fenetre="fenetre-evenement">
             <?= $v->partiel('partiels/dossier', ['titreDossier' => 'Nouveau dossier', 'details' => 'Crée un événement et ajoute ses photos', 'photosDossier' => [], 'statutDossier' => null]) ?>
             <span class="carte-dossier__plus" aria-hidden="true">+</span>
         </a>
@@ -69,3 +69,4 @@ $lienEnCours = count($enCours) === 1 ? "/admin/evenements/{$enCours[0]['id']}" :
     </div>
     <p class="vide" data-vide hidden>Aucun dossier ne correspond.</p>
 </section>
+<?= $v->partiel('admin/fenetre-evenement', ['ev' => null, 'saisie' => ['etablissement_id' => '', 'titre' => '', 'date' => '', 'heure' => '', 'description' => ''], 'etablissements' => $etablissements]) ?>

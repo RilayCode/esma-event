@@ -3,6 +3,7 @@
 <div class="reglages">
     <?= $v->partiel('admin/recherche-visage', ['rechercheVisage' => $rechercheVisage]) ?>
 
+    <div class="reglages__pile">
     <section class="carte">
         <h2 class="grand">Comptes admin <small><?= $v->pluriel(count($admins), 'compte') ?></small></h2>
         <ul class="comptes">
@@ -51,6 +52,7 @@
         <p class="discret">Connecté en tant que <b><?= $v->e($admin['email']) ?></b>. Un mot de passe de 10 caractères au moins.</p>
         <button class="bouton reglages__ajout" type="button" data-fenetre="fenetre-mot-de-passe">Changer mon mot de passe</button>
     </section>
+    </div>
 </div>
 <p class="note">Un seul rôle dans cette première version : chaque admin peut tout faire. Le compte qui se connecte ne peut pas se retirer lui-même.</p>
 

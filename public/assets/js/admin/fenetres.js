@@ -42,8 +42,11 @@ export function ouvrir(fenetre) {
 function brancher(fenetre) {
     if (fenetre.dataset.branchee) return;
     fenetre.dataset.branchee = '1';
-    // Un clic sur le voile ou Échap ferme, avec l'animation.
-    fenetre.addEventListener('click', (e) => { if (e.target === fenetre) fermer(fenetre); });
+    // Un clic sur le voile ou Échap ferme, avec l'animation. Un clic sur le voile ne perd jamais une saisie en cours.
+    fenetre.addEventListener('input', () => { fenetre.dataset.modifiee = '1'; });
+    fenetre.addEventListener('click', (e) => { if (e.target === fenetre && !fenetre.dataset.modifiee) fermer(fenetre); });
+    fenetre.addEventListener('close', () => { delete fenetre.dataset.modifiee; });
+    for (const formulaire of fenetre.querySelectorAll('form[data-json]')) formulaire.addEventListener('submit', envoyerEnJson);
     fenetre.addEventListener('cancel', (e) => {
         e.preventDefault();
         fermer(fenetre);
@@ -76,6 +79,7 @@ document.addEventListener('click', (e) => {
     const formulaire = fenetre.querySelector('form');
     if (formulaire) {
         formulaire.reset();
+        effacerErreurs(formulaire);
         for (const bouton of formulaire.querySelectorAll('button[data-texte]')) {
             bouton.disabled = false;
             bouton.textContent = bouton.dataset.texte;
@@ -88,6 +92,77 @@ document.addEventListener('click', (e) => {
     if (titre && declencheur.dataset.titre) titre.textContent = declencheur.dataset.titre;
     ouvrir(fenetre);
 });
+
+// ——— Formulaires qui restent dans leur fenêtre ———
+// Le serveur répond en JSON : { vers } si c'est bon, { erreurs: { champ: message } } sinon. Les erreurs s'affichent sous
+// chaque champ, sans fermer la fenêtre ni perdre la saisie.
+
+function effacerErreurs(formulaire) {
+    for (const message of formulaire.querySelectorAll('.champ__erreur')) message.remove();
+    for (const champ of formulaire.querySelectorAll('[aria-invalid]')) {
+        champ.removeAttribute('aria-invalid');
+        champ.removeAttribute('aria-describedby');
+    }
+    const generale = formulaire.querySelector('[data-erreur-generale]');
+    if (generale) generale.textContent = '';
+}
+
+function montrerErreurs(formulaire, erreurs) {
+    let premier = null;
+    for (const [nom, texte] of Object.entries(erreurs)) {
+        const champ = formulaire.elements[nom];
+        if (!champ) continue;
+        const id = `erreur-fenetre-${nom}`;
+        const message = document.createElement('em');
+        message.className = 'champ__erreur';
+        message.id = id;
+        message.textContent = texte;
+        champ.after(message);
+        champ.setAttribute('aria-invalid', 'true');
+        champ.setAttribute('aria-describedby', id);
+        premier ??= champ;
+    }
+    premier?.focus();
+}
+
+async function envoyerEnJson(e) {
+    e.preventDefault();
+    const formulaire = e.currentTarget;
+    const bouton = formulaire.querySelector('button:not([type=button])');
+    const texte = bouton.textContent;
+    effacerErreurs(formulaire);
+    bouton.disabled = true;
+    bouton.textContent = 'Un instant…';
+    const champs = new FormData(formulaire);
+    champs.set('fenetre', '1');
+    let reponse;
+    let json = {};
+    try {
+        reponse = await fetch(formulaire.action, { method: 'POST', body: champs, headers: { Accept: 'application/json' } });
+        json = await reponse.json().catch(() => ({}));
+    } catch {
+        reponse = null;
+    }
+    if (reponse?.ok && json.vers) {
+        location.assign(json.vers);
+        return;
+    }
+    bouton.disabled = false;
+    bouton.textContent = texte;
+    // Session expirée : le serveur a renvoyé vers la connexion.
+    if (reponse?.redirected && !json.vers) {
+        location.assign(reponse.url);
+        return;
+    }
+    if (json.erreurs) {
+        montrerErreurs(formulaire, json.erreurs);
+        return;
+    }
+    const generale = formulaire.querySelector('[data-erreur-generale]');
+    const message = reponse === null ? 'La connexion est coupée. Réessaie dans un instant.'
+        : json.erreur ?? 'Le serveur a rencontré un problème. Recharge la page puis recommence.';
+    if (generale) generale.textContent = message;
+}
 
 // ——— Confirmation ———
 

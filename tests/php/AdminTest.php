@@ -373,4 +373,40 @@ final class AdminTest extends CasAvecBase
         $ev = $this->evenement();
         self::assertStringContainsString('Choisir une ou plusieurs photos', $this->corps($this->obtenir("/admin/evenements/$ev/envoi")));
     }
+
+    public function test_creer_un_evenement_depuis_la_fenetre_repond_en_json(): void
+    {
+        $erreur = $this->poster('/admin/evenements/nouveau', ['fenetre' => '1', 'etablissement_id' => (string) $this->etab, 'titre' => '', 'date' => '2026-02-31']);
+        self::assertSame(422, $erreur->statut);
+        $json = json_decode($this->corps($erreur), true);
+        self::assertArrayHasKey('titre', $json['erreurs']);
+        self::assertArrayHasKey('date', $json['erreurs']);
+        self::assertSame(0, (int) $this->pdo->query('SELECT COUNT(*) FROM evenements')->fetchColumn());
+
+        $ok = $this->poster('/admin/evenements/nouveau', ['fenetre' => '1', 'etablissement_id' => (string) $this->etab, 'titre' => 'Gala', 'date' => '2026-12-12']);
+        $id = (int) $this->pdo->query('SELECT MAX(id) FROM evenements')->fetchColumn();
+        self::assertSame(200, $ok->statut);
+        self::assertSame("/admin/evenements/$id/envoi", json_decode($this->corps($ok), true)['vers']);
+    }
+
+    public function test_modifier_un_evenement_depuis_la_fenetre(): void
+    {
+        $ev = $this->evenement();
+        $ok = $this->poster("/admin/evenements/$ev/modifier", ['fenetre' => '1', 'etablissement_id' => (string) $this->etab, 'titre' => 'Gala 2026', 'date' => '2026-12-13']);
+        self::assertSame("/admin/evenements/$ev", json_decode($this->corps($ok), true)['vers']);
+        self::assertSame('Gala 2026', $this->pdo->query("SELECT titre FROM evenements WHERE id = $ev")->fetchColumn());
+        self::assertTrue($_SESSION['message']['ok']);
+    }
+
+    public function test_le_formulaire_d_evenement_s_ouvre_en_fenetre(): void
+    {
+        $ev = $this->evenement();
+        $accueil = $this->corps($this->obtenir('/admin'));
+        self::assertStringContainsString('<dialog class="fenetre fenetre--large" id="fenetre-evenement"', $accueil);
+        self::assertStringContainsString('data-fenetre="fenetre-evenement"', $accueil);
+        $suivi = $this->corps($this->obtenir("/admin/evenements/$ev"));
+        self::assertStringContainsString('id="fenetre-evenement"', $suivi);
+        self::assertStringContainsString("action=\"/admin/evenements/$ev/modifier\"", $suivi);
+        self::assertStringContainsString('value="Gala de fin d’année"', $suivi);
+    }
 }
