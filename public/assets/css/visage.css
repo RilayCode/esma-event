@@ -132,6 +132,10 @@
 .scan__tiers:nth-of-type(3) { stroke-dashoffset: -1; }
 .scan__tiers:nth-of-type(4) { stroke-dashoffset: -2; }
 .scan__tiers.fait { stroke-dasharray: .92 2.08; }
+/* Prise automatique : l'anneau blanc se remplit en MAINTIEN ms (selfie.js), puis la rafale part toute seule. */
+.scan__maintien { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 1; opacity: 0; }
+.scan--maintien[data-etat="active"] .scan__maintien { opacity: 1; animation: scan-maintien var(--maintien, .9s) linear forwards; }
+@keyframes scan-maintien { to { stroke-dasharray: 1 0; } }
 .scan__rond { position: absolute; inset: 11px; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px #0000004d; transition: inset .2s var(--souple), background-color .2s; }
 .scan__declencheur:active:not(:disabled) .scan__rond { inset: 15px; }
 .scan__declencheur:disabled { opacity: .45; }

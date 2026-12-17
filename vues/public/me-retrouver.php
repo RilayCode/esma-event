@@ -63,6 +63,8 @@ $api = $v->url($retrait ? '/me-retrouver/api/ne-plus-apparaitre' : '/me-retrouve
                 <?php // Un tiers de l'anneau se remplit à chaque image de la rafale. ?>
                 <svg viewBox="0 0 100 100" aria-hidden="true">
                     <circle class="scan__anneau" cx="50" cy="50" r="46"></circle>
+                    <?php // Prise automatique : il se remplit pendant que le visage reste bien cadré, puis la photo part. ?>
+                    <circle class="scan__maintien" cx="50" cy="50" r="46" pathLength="1"></circle>
                     <?php for ($i = 0; $i < 3; $i++): ?>
                         <circle class="scan__tiers" cx="50" cy="50" r="46" pathLength="3" data-tiers></circle>
                     <?php endfor ?>

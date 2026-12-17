@@ -92,7 +92,7 @@ test('le scanner : pastilles et bulle', async () => {
     const { evaluer, boite, visee } = await import('../../public/assets/js/public/selfie-outils.js');
     const face = { lacet: 2, tangage: -3, roulis: 1 };
     const centre = { x: 0.3, y: 0.24, l: 0.4, h: 0.44 };
-    assert.deepEqual(evaluer({ visage: centre, tete: face, nombre: 1, lumiere: 120 }), { position: true, regard: true, code: 'pret', texte: 'Parfait ! Appuie sur le bouton' });
+    assert.deepEqual(evaluer({ visage: centre, tete: face, nombre: 1, lumiere: 120 }), { position: true, regard: true, code: 'pret', texte: 'Parfait, ne bouge plus…' });
     assert.equal(evaluer({ visage: null, tete: null, nombre: 0 }).code, 'absent');
     assert.equal(evaluer({ visage: centre, tete: face, nombre: 2 }).code, 'plusieurs');
     assert.equal(evaluer({ visage: { ...centre, l: 0.2, x: 0.4 }, tete: face, nombre: 1 }).code, 'loin');
@@ -106,4 +106,16 @@ test('le scanner : pastilles et bulle', async () => {
     const v = visee(centre);
     assert.ok(v.l > centre.l && v.h > centre.h);
     assert.ok(Math.abs(v.x + v.l / 2 - 0.5) < 1e-9);
+});
+
+test('prise automatique : il faut rester bien cadré MAINTIEN ms d’affilée', async () => {
+    const { maintien, MAINTIEN } = await import('../../public/assets/js/public/selfie-outils.js');
+    let suivi = maintien(null, true, 1000);
+    assert.deepEqual(suivi, { debut: 1000, declencher: false });
+    suivi = maintien(suivi.debut, true, 1000 + MAINTIEN - 1);
+    assert.equal(suivi.declencher, false);
+    assert.deepEqual(maintien(suivi.debut, true, 1000 + MAINTIEN), { debut: 1000, declencher: true });
+    // Le moindre écart remet le compte à zéro.
+    assert.deepEqual(maintien(suivi.debut, false, 1500), { debut: null, declencher: false });
+    assert.deepEqual(maintien(null, true, 1600), { debut: 1600, declencher: false });
 });

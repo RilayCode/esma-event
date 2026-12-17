@@ -2,7 +2,8 @@
  * « Me retrouver » et « Ne plus apparaître » : le scanner, la prise du selfie, l'envoi, le dossier des résultats.
  *
  * Le scanner (scan.js) suit le visage en direct : maillage, cadre de visée, consignes « Position de la tête » et
- * « Regarde devant ». Quand tout est bon, la bulle dit « Parfait ! Appuie sur le bouton ».
+ * « Regarde devant ». Quand tout est bon et le reste un court instant (MAINTIEN), la photo se prend toute seule ;
+ * le bouton reste là en secours.
  * La prise se fait en rafale : trois images à 300 ms d'intervalle. Le moteur du serveur en fait la moyenne, ce qui
  * rend la recherche plus fiable qu'avec une seule image. Les images partent au serveur, qui ne les enregistre pas.
  * Sans le détecteur du navigateur, la page garde un cadrage simple (lumière et mouvement) et tout marche quand même.
@@ -10,9 +11,7 @@
 import { noterPlusieurs } from './memoire.js';
 import { jouer, vibrer } from './retours.js';
 import { creerScan } from './scan.js';
-import {
-    carteErreur, conseil, luminance, mouvement, pluriel, reduire, resume, sansPrefixe, texteRetrait,
-} from './selfie-outils.js';
+import { carteErreur, conseil, luminance, maintien, MAINTIEN, mouvement, pluriel, reduire, resume, sansPrefixe, texteRetrait } from './selfie-outils.js';
 import { poids } from './outils.js';
 import { creerVisionneuse } from './visionneuse.js';
 
@@ -48,8 +47,11 @@ if (racine) {
     let scan;
     let avis = { code: 'absent' };
     let dernierPret = 0;
+    /** Depuis quand le visage est bien cadré, pour la prise automatique (null : pas en ce moment). */
+    let debutMaintien = null;
 
     const etat = (valeur) => { camera.dataset.etat = valeur; };
+    camera.style.setProperty('--maintien', `${MAINTIEN}ms`);
 
     function dire(texte) {
         if (bulle.textContent === texte) return;
@@ -108,6 +110,16 @@ if (racine) {
         }
         camera.classList.toggle('scan--pret', pret);
         dire(nouveau.texte);
+        // Prise automatique : tout est bon depuis MAINTIEN ms, l'anneau du bouton s'est rempli, on y va.
+        const auto = Boolean(scan?.demarrer) && !occupe && !declencheur.disabled;
+        const suivi = maintien(debutMaintien, pret && auto, performance.now());
+        debutMaintien = suivi.debut;
+        camera.classList.toggle('scan--maintien', debutMaintien !== null);
+        if (suivi.declencher) {
+            debutMaintien = null;
+            camera.classList.remove('scan--maintien');
+            prendre();
+        }
     }
 
     async function allumer() {

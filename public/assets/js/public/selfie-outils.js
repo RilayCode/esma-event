@@ -146,7 +146,7 @@ export function evaluer({ visage, tete, nombre, lumiere }) {
     if (!bon.position) return { ...bon, code: position.code, texte: position.texte };
     if (!bon.regard) return { ...bon, code: regard.code, texte: regard.texte };
     if (lumiere !== undefined && lumiere < SEUIL_SOMBRE) return { ...bon, code: 'sombre', texte: 'Trop sombre : rapproche-toi d’une lumière' };
-    return { ...bon, code: 'pret', texte: 'Parfait ! Appuie sur le bouton' };
+    return { ...bon, code: 'pret', texte: 'Parfait, ne bouge plus…' };
 }
 
 /** Le cadre de visée autour d'un visage : un peu plus large que lui, plus haut pour garder front et menton. */
@@ -155,4 +155,17 @@ export function visee(visage) {
     const l = visage.l * 1.45;
     const h = visage.h * 1.4;
     return { x: visage.x + visage.l / 2 - l / 2, y: visage.y + visage.h / 2 - h / 2, l, h };
+}
+
+/** Combien de temps le visage doit rester bien cadré avant que la photo se prenne toute seule (ms). */
+export const MAINTIEN = 900;
+
+/**
+ * Prise automatique : `debut` est le moment où tout est devenu bon (ou null). Chaque verdict du scanner le fait
+ * avancer ; le moindre écart le remet à zéro. `declencher` dit qu'on a tenu assez longtemps.
+ */
+export function maintien(debut, pret, maintenant, duree = MAINTIEN) {
+    if (!pret) return { debut: null, declencher: false };
+    const depart = debut ?? maintenant;
+    return { debut: depart, declencher: maintenant - depart >= duree };
 }
