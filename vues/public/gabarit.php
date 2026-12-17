@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#f6f1ea">
     <?php // Les photos montrent des étudiants : elles restent hors des moteurs de recherche. ?>
     <meta name="robots" content="noindex">
+    <meta name="esma-base" content="<?= $v->e($v->url('')) ?>">
     <title><?= $v->e($titre) ?> · ESMA Photos</title>
     <link rel="icon" href="<?= $v->asset('img/icone-esma.svg') ?>">
     <link rel="preload" href="<?= $v->url('/assets/fonts/inter-800.woff2') ?>" as="font" type="font/woff2" crossorigin>
@@ -18,6 +19,7 @@
     <script type="module" src="<?= $v->asset('js/public/fluidite.js') ?>"></script>
     <script type="module" src="<?= $v->asset('js/public/retours.js') ?>"></script>
     <script type="module" src="<?= $v->asset('js/public/notifications.js') ?>"></script>
+    <script type="module" src="<?= $v->asset('js/public/galerie-telephone.js') ?>"></script>
     <?php // Une page se prépare dès qu'on pointe son lien : la navigation paraît instantanée. Les événements sont même affichés d'avance. ?>
     <script type="speculationrules">
     {

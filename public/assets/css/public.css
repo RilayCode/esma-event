@@ -531,3 +531,17 @@ body:has(.visionneuse[open]) { overflow: hidden; }
     .evenement--choix .vignette .coche { opacity: 1; pointer-events: auto; }
     .vignette:hover img { transform: none; }
 }
+
+/* Enregistrer dans la galerie du téléphone (galerie-telephone.js) : une feuille posée en bas de l'écran. */
+.galerie-tel { position: fixed; inset: auto 0 0; width: 100%; max-width: 520px; margin: 0 auto; padding: 26px 22px calc(22px + env(safe-area-inset-bottom)); border: 0; border-radius: 26px 26px 0 0; background: #fff; color: inherit; box-shadow: 0 -12px 40px #0d143326; animation: feuille-monte .3s cubic-bezier(.2, .8, .2, 1); }
+.galerie-tel::backdrop { background: #0e152680; }
+.galerie-tel h2 { margin: 0 40px 6px 0; font-size: 20px; font-weight: 800; }
+.galerie-tel__texte { min-height: 2.8em; margin: 0 0 14px; color: var(--texte-2); font-size: 15px; }
+.galerie-tel progress { display: block; width: 100%; height: 8px; margin-bottom: 18px; border: 0; border-radius: 99px; overflow: hidden; background: #f1ebe3; accent-color: var(--orange); }
+.galerie-tel progress::-webkit-progress-bar { background: #f1ebe3; }
+.galerie-tel progress::-webkit-progress-value { background: var(--orange); transition: width .2s; }
+.galerie-tel__action { width: 100%; min-height: 52px; font-size: 16px; }
+.galerie-tel__zip { display: block; margin: 12px auto 0; padding: 8px; border: 0; background: none; color: var(--texte-2); font: inherit; font-size: 14px; text-decoration: underline; }
+.galerie-tel__fermer { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f1ebe3; font-size: 22px; line-height: 1; }
+@keyframes feuille-monte { from { translate: 0 100%; } }
+@media (prefers-reduced-motion: reduce) { .galerie-tel { animation: none; } }
